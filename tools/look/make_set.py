@@ -161,7 +161,7 @@ snow.snow_cap([rail_at(12.4) + [0, 0, 0.038], rail_at(16.6) + [0, 0, 0.038]], 0.
 
 near = list(np.arange(2.0, 11.6, 0.055)) + list(np.arange(11.6, 18.5, 0.045))
 far = list(18.5 + np.cumsum(np.geomspace(0.05, 1.3, 210)))
-ys = [-6, -4, -2, 0, 1] + near + [v for v in far if v < 100]
+ys = [-6, -5.8, -5, -4.72, -4.5, -4, -2, 0, 1] + near + [v for v in far if v < 100]
 for y0, _ in UP:                    # keep the risers bare
     ys = [v for v in ys if not y0 - 0.04 < v < y0 + 0.075] + [y0 - 0.006, y0 + 0.03, y0 + 0.07]
 ys = np.array(sorted(ys))
@@ -201,6 +201,9 @@ Z = np.where(X < W - 0.38, np.where(Y < 60, np.maximum(bank_l, flat), flat), Z)
 right = np.interp(Y, [-6, b[1], a[1], a[1] + 0.05, 11.7, 17.2], [b[0], b[0] + .25, a[0] + .25, 6.9, 8.6, 8.6])
 bank_r = (1.0 - 0.75 * smooth(9, 17, Y)) + 0.10 * noise(X, Y, 2.0, 22) + 0.05 * noise(X, Y, 0.6, 23)
 Z = np.where((X > right) & (Y < 17.6), bank_r, Z)
+# Behind the camera the run-in takes over (northline.gd): tuck this edge under it.
+Z = np.where((X < W - 0.1) & (Y < -4.6), 0.1, Z)
+Z = np.where(Y < -5.9, Z - 0.5, Z)
 snow.sheet("snow_ground", X, Y, Z)
 
 # Loose lumps kicked up along the walls and steps.

@@ -160,7 +160,9 @@ static func _rows(from: float, to: float, gap: float) -> PackedFloat32Array:
 ## tucks underneath it.
 func _build_run_in() -> void:
 	var hidden := func(x: float, d: float) -> float:
-		var shown := maxf(_ramp(x, d) * 5.0, 1.0 - smoothstep(-6.4, -5.6, d))
+		var shown := maxf(_ramp(x, d) * 5.0, 1.0 - smoothstep(-5.7, -5.0, d))
+		if x < -2.3:
+			shown = maxf(shown, 1.0 - smoothstep(-4.5, -4.3, d))
 		return 0.22 * (1.0 - clampf(shown, 0.0, 1.0))
 	var snow := MeshInstance3D.new()
 	snow.name = "RunIn"
@@ -176,10 +178,41 @@ func _build_run_in() -> void:
 	around.material_override = LookKit.material("snow_ground")
 	around.position = Vector3(0.0, -0.75, 20.0)
 	add_child(around)
+	# Sprayed lines, so the ramp can be read against all that white.
+	var across := PackedVector2Array()
+	for i in 9:
+		across.append(Vector2(line_x(LIP - 0.05) + lerpf(-RAMP_HALF, RAMP_HALF, i / 8.0), LIP - 0.05))
+	_spray_line(across, Vector2(0.0, 0.16))
 	for side: float in [-1.0, 1.0]:
+		var edge := PackedVector2Array()
+		for i in 33:
+			var d := lerpf(RAMP_FROM, LIP - 0.05, i / 32.0)
+			edge.append(Vector2(line_x(d) + side * RAMP_HALF, d))
+		_spray_line(edge, Vector2(0.11, 0.0))
 		_add_marker(line_x(LIP - 0.2) + side * (RAMP_HALF + 0.35), LIP - 0.2)
+		_add_marker(line_x(RAMP_FROM) + side * (RAMP_HALF + 0.35), RAMP_FROM)
 	for side: float in [-1.0, 1.0]:
 		_add_marker(line_x(HILL_TOP + 5.0) + side * 3.0, HILL_TOP + 5.0)
+
+
+## Dye on the snow along points of (x, d), `wide` metres across.
+func _spray_line(points: PackedVector2Array, wide: Vector2) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for p in points:
+		for side: float in [-0.5, 0.5]:
+			var at := p + wide * side
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(at.x, height(at.x, minf(at.y, LIP)) + 0.012, -at.y))
+	var dye := StandardMaterial3D.new()
+	dye.albedo_color = Color(0.88, 0.36, 0.25)
+	dye.roughness = 0.9
+	dye.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var line := MeshInstance3D.new()
+	line.mesh = st.commit()
+	line.material_override = dye
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(line)
 
 
 ## A coral wand, for reading the ramp's edges at speed.
