@@ -475,6 +475,48 @@ func test_marker_brings_back_speed_and_place() -> void:
 	_check(absf(board.speed() - speed) < 0.1, "came back at the wrong speed")
 
 
+func test_button_mashing_never_breaks_it() -> void:
+	# Random sticks for three minutes a seed. Crashing is fine, breaking is not.
+	var rng := RandomNumberGenerator.new()
+	main.input.enabled = false
+	for s in 6:
+		rng.seed = s
+		_fresh()
+		main.restart()
+		var deepest := 0.0
+		var stuck := 0.0
+		var broken := false
+		var modes := {}
+		var next := 0.0
+		var t := 0.0
+		while t < 180.0 and not broken:
+			t += DT
+			if t > next:
+				next = t + rng.randf_range(0.05, 0.9)
+				var i := board.intent
+				i.steer = Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 0.6)).limit_length()
+				i.trick = Vector2(rng.randf_range(-1, 1), [-1.0, 0.0, 1.0][rng.randi() % 3]).limit_length()
+				i.pop_button = rng.randf() < 0.2
+				i.grab_left = rng.randf() < 0.2
+				i.grab_right = rng.randf() < 0.2
+			main._physics_process(DT)
+			main.rig.pose(DT)
+			main.tricks._physics_process(DT)
+			modes[board.mode] = true
+			var p := board.global_position
+			broken = not (p.is_finite() and board.velocity.is_finite() and board.facing.is_finite() \
+					and main.rig.hips().is_finite())
+			deepest = maxf(deepest, slope.height(p.x, -p.z) - p.y)
+			stuck = stuck + DT if board.mode == BoardBody.Mode.BAIL else 0.0
+			if stuck > 4.0:
+				break
+		_check(not broken, "seed %d produced an invalid position after %.1f s" % [s, t])
+		_check(deepest < 0.35, "seed %d sank %.2f m into the snow" % [s, deepest])
+		_check(stuck < 4.0, "seed %d never got back up" % s)
+		_check(modes.has(BoardBody.Mode.AIR) and modes.has(BoardBody.Mode.BAIL), "seed %d did not do much" % s)
+	main.input.enabled = true
+
+
 func test_full_run() -> void:
 	board.place(slope.start_transform())
 	var demo := DemoRider.new(board, slope)
