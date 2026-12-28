@@ -53,6 +53,13 @@ static func _make(title: String) -> Material:
 			glass.shader = preload("res://shaders/look/window.gdshader")
 			glass.set_shader_parameter("noise_map", load(TEXTURES + "noise.png"))
 			return glass
+		"street_snow":
+			var road := ShaderMaterial.new()
+			road.shader = preload("res://shaders/look/street_snow.gdshader")
+			road.set_shader_parameter("drift_map", load(TEXTURES + "snow_drift_normal.jpg"))
+			road.set_shader_parameter("grain_map", load(TEXTURES + "snow_grain_normal.jpg"))
+			road.set_shader_parameter("noise_map", load(TEXTURES + "noise.png"))
+			return road
 		"jacket":
 			var shell := _fabric(Color(0.61, 0.262, 0.145), Color(0.28, 0.10, 0.05), 0.66, 0.17)
 			shell.set_shader_parameter("print_map", load(TEXTURES + "back_print.png"))
@@ -120,7 +127,157 @@ static func _make(title: String) -> Material:
 			return _plain(Color(0.40, 0.19, 0.12), 0.5)
 		"dark":
 			return _plain(Color(0.055, 0.054, 0.058), 0.75)
+	return _make_downtown(title)
+
+
+## What the city streets are made of.
+static func _make_downtown(title: String) -> Material:
+	match title:
+		"brick_old":
+			return _brick("brick_old", Color(1.0, 0.93, 0.92), 0.85)
+		"brick_red":
+			return _brick("brick_neat", Color(0.92, 0.66, 0.58), 0.75)
+		"brick_brown":
+			return _brick("brick_neat", Color(0.66, 0.50, 0.45), 0.8)
+		"brick_dark":
+			return _brick("brick_old", Color(0.50, 0.50, 0.56), 0.25)
+		"brick_pale":
+			return _brick("brick_neat", Color(1.45, 1.36, 1.28), 0.35)
+		"plaster_sand":
+			return _plaster(Color(1.12, 0.98, 0.84))
+		"plaster_slate":
+			return _plaster(Color(0.46, 0.55, 0.66))
+		"plaster_coral":
+			return _plaster(Color(1.02, 0.68, 0.58))
+		"plaster_sage":
+			return _plaster(Color(0.68, 0.72, 0.64))
+		"plaster_bone":
+			return _plaster(Color(1.28, 1.20, 1.14))
+		"stone":
+			return _surface("concrete", {"tint": Color(1.12, 1.06, 1.02), "saturation": 0.0, "contrast": 0.8, "metres": 1.7,
+					"stains": 0.5, "dusting": 0.45, "rough_low": 0.5})
+		"trim":
+			return _surface("concrete", {"tint": Color(1.35, 1.35, 1.35), "saturation": 0.0, "contrast": 0.55, "metres": 1.9,
+					"stains": 0.4, "dusting": 0.35, "rough_low": 0.5, "painted": true})
+		"tinted":
+			var gloss := _plain(Color.WHITE, 0.34)
+			gloss.vertex_color_use_as_albedo = true
+			gloss.vertex_color_is_srgb = true
+			return gloss
+		"frame":
+			return _plain(Color(0.050, 0.052, 0.058), 0.45)
+		"iron":
+			return _plain(Color(0.040, 0.041, 0.046), 0.6, 0.3)
+		"putty":
+			return _plain(Color(0.46, 0.44, 0.42), 0.6)
+		"pot":
+			return _plain(Color(0.42, 0.18, 0.11), 0.85)
+		"bark":
+			return _plain(Color(0.085, 0.066, 0.056), 0.95)
+		"rubber":
+			return _plain(Color(0.028, 0.028, 0.030), 0.9)
+		"hydrant", "race":
+			return _plain(Color(0.62, 0.085, 0.040), 0.45) if title == "hydrant" else _picture("race_banner", 0.75, 0.10)
+		"cone":
+			return _plain(Color(0.86, 0.20, 0.045), 0.6)
+		"hazard":
+			return _plain(Color(0.90, 0.52, 0.06), 0.5)
+		"plough":
+			return _plain(Color(0.80, 0.27, 0.055), 0.38)
+		"dump":
+			return _plain(Color(0.060, 0.130, 0.125), 0.55, 0.2)
+		"ice":
+			var ice := _plain(Color(0.72, 0.82, 0.90), 0.08)
+			ice.backlight_enabled = true
+			ice.backlight = Color(0.5, 0.6, 0.7)
+			return ice
+		"glass", "car_glass":
+			var pane := _plain(Color(0.018, 0.021, 0.026), 0.05)
+			pane.metallic_specular = 0.7
+			if title == "glass":
+				pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				pane.albedo_color.a = 0.22
+				pane.cull_mode = BaseMaterial3D.CULL_DISABLED
+			return pane
+		"headlight":
+			return _plain(Color(0.62, 0.62, 0.60), 0.12, 0.4)
+		"taillight":
+			return _plain(Color(0.34, 0.012, 0.010), 0.18)
+		"light_red":
+			return _light(Color(1.0, 0.09, 0.05), 5.0)
+		"light_amber":
+			return _light(Color(1.0, 0.45, 0.06), 4.5)
+		"light_green":
+			return _light(Color(0.10, 0.9, 0.45), 0.10)
+		"room", "shop":
+			var behind := ShaderMaterial.new()
+			behind.shader = preload("res://shaders/look/room.gdshader")
+			if title == "shop":
+				behind.set_shader_parameter("shop", true)
+				behind.set_shader_parameter("room", Vector3(3.5, 2.9, 5.0))
+				behind.set_shader_parameter("power", 1.25)
+			return behind
+		"sign_wide":
+			return _sign("signs_wide", Vector2(2, 12))
+		"sign_blade":
+			return _sign("signs_blade", Vector2(4, 2))
+		"sign_tall":
+			return _sign("signs_tall", Vector2(4, 1))
+		"poster":
+			return _sign("posters", Vector2(4, 1))
+		"poster_wide":
+			return _sign("billboards", Vector2(1, 2))
+		"finish":
+			return _picture("finish", 0.6, 0.55)
+		"van_side":
+			return _picture("van_side", 0.4, 0.0)
+		"awning":
+			var cloth := ShaderMaterial.new()
+			cloth.shader = preload("res://shaders/look/awning.gdshader")
+			return cloth
+		"far_town":
+			var town := ShaderMaterial.new()
+			town.shader = preload("res://shaders/look/far_town.gdshader")
+			town.set_shader_parameter("noise_map", load(TEXTURES + "noise.png"))
+			return town
+		"steam":
+			var steam := ShaderMaterial.new()
+			steam.shader = preload("res://shaders/look/steam.gdshader")
+			steam.set_shader_parameter("noise_map", load(TEXTURES + "noise.png"))
+			return steam
+		"dye":
+			var dye := _plain(Color(0.88, 0.36, 0.25), 0.9)
+			dye.cull_mode = BaseMaterial3D.CULL_DISABLED
+			return dye
 	return null
+
+
+static func _brick(scan: String, tint: Color, saturation: float) -> ShaderMaterial:
+	return _surface(scan, {"tint": tint, "saturation": saturation, "contrast": 1.0, "metres": 2.4 if scan == "brick_neat" else 1.9,
+			"stains": 0.55, "dusting": 0.30, "normal_depth": 1.2, "rough_low": 0.55})
+
+
+static func _plaster(tint: Color) -> ShaderMaterial:
+	return _surface("concrete", {"tint": tint, "saturation": 0.0, "contrast": 0.55, "metres": 3.4,
+			"stains": 0.5, "dusting": 0.25, "normal_depth": 0.7, "rough_low": 0.6})
+
+
+static func _sign(sheet: String, grid: Vector2) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/look/sign.gdshader")
+	m.set_shader_parameter("sheet", load(TEXTURES + sheet + ".png"))
+	m.set_shader_parameter("grid", grid)
+	return m
+
+
+static func _picture(title: String, rough: float, glow: float) -> StandardMaterial3D:
+	var m := _plain(Color.WHITE, rough)
+	m.albedo_texture = load(TEXTURES + title + ".png")
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission_texture = m.albedo_texture
+		m.emission_energy_multiplier = glow
+	return m
 
 
 static func _surface(scan: String, values: Dictionary) -> ShaderMaterial:

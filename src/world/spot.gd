@@ -1,7 +1,7 @@
 @tool
 class_name Spot
 extends Node3D
-## Somewhere to ride. The mountain and the village both answer these.
+## Somewhere to ride. The mountain, the village and the streets all answer these.
 
 const SNOW_LAYER := 1
 const WALL_LAYER := 2
@@ -20,6 +20,21 @@ func is_outside(_at: Vector3) -> bool:
 ## What the corner of the screen calls it.
 func title() -> String:
 	return ""
+
+
+## How far down the run ends, or INF where you just ride about.
+func finish_line() -> float:
+	return INF
+
+
+## Someone to ride it for show, or null.
+func demo_rider(_board: BoardBody) -> RefCounted:
+	return null
+
+
+## Which way to face when getting up here, or zero for straight down the slope.
+func way_out(_at: Vector3) -> Vector3:
+	return Vector3.ZERO
 
 
 ## Draws the ground plan on the round map.

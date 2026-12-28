@@ -1,16 +1,14 @@
 class_name RideMain
 extends Node3D
-## Ties a ride together, on the mountain or in the village: ticks the board, keeps
-## the session marker, and stands the rider back up.
+## Ties a ride together, wherever it is: ticks the board, keeps the session marker
+## and the run clock, and stands the rider back up.
 ##
 ## Run with "-- --demo" to watch it ride itself.
 
 const GET_UP_AFTER := 2.8
 const START_SCREEN := "res://scenes/start.tscn"
 
-## The mountain run, when that is what is being ridden.
-@onready var slope: TestSlope = get_node_or_null("TestSlope")
-@onready var spot: Spot = $TestSlope if slope else $Northline
+@onready var spot: Spot = _find_spot()
 @onready var board: BoardBody = $Board
 @onready var rig: RiderRig = $Rig
 @onready var tricks: TrickTracker = $Tricks
@@ -19,7 +17,9 @@ const START_SCREEN := "res://scenes/start.tscn"
 @onready var panel: TuningPanel = $Ui/TuningPanel
 @onready var map: MiniMap = $Ui/MiniMap
 
-var demo: DemoRider
+var demo: RefCounted
+## Runs from the gate to the finish, in places that have one.
+var clock: RunClock
 var _marker := Transform3D.IDENTITY
 var _marker_velocity := Vector3.ZERO
 
@@ -38,6 +38,10 @@ func _ready() -> void:
 	panel.noted.connect(hud.note)
 	hud.place = spot.title()
 	spot.fill_map(map)
+	if spot.finish_line() < INF:
+		clock = RunClock.new(spot.title(), -spot.start_transform().origin.z + 4.0, spot.finish_line())
+		hud.clock = clock
+		hud.mode = "TOP TO BOTTOM"
 	restart()
 	if "--demo" in OS.get_cmdline_user_args():
 		start_demo()
@@ -49,11 +53,13 @@ func _physics_process(dt: float) -> void:
 	else:
 		input.read_into(board.intent)
 	board.tick(dt)
+	if clock:
+		clock.tick(dt, -board.global_position.z, tricks.total)
 	if board.mode == BoardBody.Mode.BAIL:
 		var asked := board.stick.popped or board.stick.loading
 		var stopped := board.speed() < 0.8 and board.bail_time > 0.9
 		if board.bail_time > GET_UP_AFTER or stopped or (asked and board.bail_time > 0.5):
-			board.stand_up()
+			board.stand_up(spot.way_out(board.global_position))
 	if spot.is_outside(board.global_position):
 		restart()
 
@@ -72,15 +78,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			hud.note("GOOFY" if board.goofy else "REGULAR")
 
 
+func _find_spot() -> Spot:
+	for child in get_children():
+		if child is Spot:
+			return child
+	return null
+
+
 ## Back to choosing where to ride.
 func leave() -> void:
 	get_tree().change_scene_to_file(START_SCREEN)
 
 
 func start_demo() -> void:
-	if not slope:
+	demo = spot.demo_rider(board)
+	if not demo:
 		return
-	demo = DemoRider.new(board, slope)
 	input.enabled = false
 	hud.show_controls = false
 
@@ -88,6 +101,9 @@ func start_demo() -> void:
 ## Back to the top, with the marker there too.
 func restart() -> void:
 	board.place(spot.start_transform())
+	if clock:
+		clock.reset()
+		tricks.total = 0
 	_marker = spot.start_transform()
 	_marker_velocity = Vector3.ZERO
 
@@ -103,4 +119,6 @@ func set_marker() -> void:
 
 
 func return_to_marker() -> void:
+	if clock:
+		clock.call_off()
 	board.place(_marker, _marker_velocity)

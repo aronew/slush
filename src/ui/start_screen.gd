@@ -1,6 +1,6 @@
 class_name StartScreen
 extends Control
-## The first thing you see: pick town or mountain, then drop in.
+## The first thing you see: pick where to ride, then drop in.
 
 signal chosen(scene: String)
 
@@ -8,8 +8,12 @@ const CORAL := Color(0.96, 0.38, 0.26)
 const BONE := Color(0.94, 0.92, 0.88)
 const INK := Color(0.055, 0.06, 0.07)
 const LEAN := 0.17
+## How much wider the picked picture is than each of the others.
+const WIDER := 1.75
 const PLACES := [
-	{"name": "URBAN", "where": "NORTHLINE", "what": "STAIRS, RAILS AND CONCRETE", "scene": "res://scenes/urban.tscn",
+	{"name": "URBAN", "where": "DOWNTOWN", "what": "NINE STEEP BLOCKS, TOP TO BOTTOM", "scene": "res://scenes/streets.tscn",
+			"picture": "res://art/menu/city.jpg"},
+	{"name": "VILLAGE", "where": "NORTHLINE", "what": "STAIRS, RAILS AND CONCRETE", "scene": "res://scenes/urban.tscn",
 			"picture": "res://art/menu/urban.jpg"},
 	{"name": "MOUNTAIN", "where": "BACKCOUNTRY", "what": "OPEN SLOPE, A BIG JUMP, A LONG RAIL", "scene": "res://scenes/main.tscn",
 			"picture": "res://art/menu/mountain.jpg"},
@@ -22,7 +26,10 @@ static var picked := 0
 var goes := true
 var using_pad := false
 
-var _split := 0.5
+## Where each picture ends, as a share of the screen. The last is always 1.
+var _ends := PackedFloat32Array()
+## How lit up each one is, from 0 to 1.
+var _lit := PackedFloat32Array()
 var _going := ""
 var _wait := 0.0
 var _shown := 0.0
@@ -39,12 +46,17 @@ func _ready() -> void:
 	_spaced.spacing_glyph = 4
 	for place: Dictionary in PLACES:
 		_pictures.append(load(place.picture))
-	_split = _want_split()
+	for i in PLACES.size():
+		_ends.append(_want_end(i))
+		_lit.append(1.0 if i == picked else 0.0)
 
 
 func _process(dt: float) -> void:
 	_shown = minf(_shown + dt * 2.5, 1.0)
-	_split = lerpf(_split, _want_split(), 1.0 - exp(-9.0 * dt))
+	var ease_ := 1.0 - exp(-9.0 * dt)
+	for i in PLACES.size():
+		_ends[i] = lerpf(_ends[i], _want_end(i), ease_)
+		_lit[i] = lerpf(_lit[i], 1.0 if i == picked else 0.0, ease_)
 	if _going != "":
 		_wait += dt
 		match ResourceLoader.load_threaded_get_status(_going):
@@ -57,8 +69,9 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 
-func _want_split() -> float:
-	return 0.62 if picked == 0 else 0.38
+func _want_end(which: int) -> float:
+	var shares := which + 1.0 + (WIDER - 1.0 if picked <= which else 0.0)
+	return shares / (PLACES.size() - 1.0 + WIDER)
 
 
 func _input(event: InputEvent) -> void:
@@ -77,18 +90,18 @@ func _input(event: InputEvent) -> void:
 		using_pad = true
 		match (event as InputEventJoypadButton).button_index:
 			JOY_BUTTON_DPAD_LEFT:
-				pick(0)
+				pick(picked - 1)
 			JOY_BUTTON_DPAD_RIGHT:
-				pick(1)
+				pick(picked + 1)
 			JOY_BUTTON_A, JOY_BUTTON_START:
 				drop_in()
 	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
 		using_pad = false
 		match (event as InputEventKey).physical_keycode:
 			KEY_LEFT, KEY_A:
-				pick(0)
+				pick(picked - 1)
 			KEY_RIGHT, KEY_D:
-				pick(1)
+				pick(picked + 1)
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 				drop_in()
 			KEY_ESCAPE:
@@ -104,11 +117,14 @@ func _push_stick(move: InputEventJoypadMotion) -> void:
 	elif absf(move.axis_value) > 0.6 and _stick_ready:
 		_stick_ready = false
 		using_pad = true
-		pick(1 if move.axis_value > 0.0 else 0)
+		pick(picked + (1 if move.axis_value > 0.0 else -1))
 
 
 func _point_at(at: Vector2) -> void:
-	pick(0 if at.x < _edge(at.y) else 1)
+	for i in PLACES.size():
+		if at.x < _edge(i, at.y):
+			pick(i)
+			return
 
 
 func pick(which: int) -> void:
@@ -124,39 +140,47 @@ func drop_in() -> void:
 		ResourceLoader.load_threaded_request(scene)
 
 
-## Where the slanted line between the two pictures is, at height y.
-func _edge(y: float) -> float:
-	return size.x * _split + (size.y * 0.5 - y) * LEAN
+## Where the slanted right-hand side of a picture is, at height y.
+func _edge(which: int, y: float) -> float:
+	if which < 0:
+		return 0.0
+	if which >= PLACES.size() - 1:
+		return size.x
+	return size.x * _ends[which] + (size.y * 0.5 - y) * LEAN
 
 
 # --- Drawing ----------------------------------------------------------------
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), INK)
-	var top := _edge(0.0)
-	var low := _edge(size.y)
-	_draw_picture(0, PackedVector2Array([Vector2.ZERO, Vector2(top - 5, 0), Vector2(low - 5, size.y), Vector2(0, size.y)]))
-	_draw_picture(1, PackedVector2Array([Vector2(top + 5, 0), Vector2(size.x, 0), size, Vector2(low + 5, size.y)]))
-	draw_colored_polygon(PackedVector2Array([Vector2(top - 5, 0), Vector2(top + 5, 0), Vector2(low + 5, size.y),
-			Vector2(low - 5, size.y)]), CORAL)
+	var last := PLACES.size() - 1
+	for i in PLACES.size():
+		var l := 5.0 if i > 0 else 0.0
+		var r := 5.0 if i < last else 0.0
+		_draw_picture(i, PackedVector2Array([Vector2(_edge(i - 1, 0.0) + l, 0), Vector2(_edge(i, 0.0) - r, 0),
+				Vector2(_edge(i, size.y) - r, size.y), Vector2(_edge(i - 1, size.y) + l, size.y)]))
+	for i in last:
+		var top := _edge(i, 0.0)
+		var low := _edge(i, size.y)
+		draw_colored_polygon(PackedVector2Array([Vector2(top - 5, 0), Vector2(top + 5, 0), Vector2(low + 5, size.y), Vector2(low - 5, size.y)]), CORAL)
 	_draw_shade(0.0, 240.0, 0.62, 0.0)
 	_draw_shade(size.y - 460.0, 460.0, 0.0, 0.80)
 	_draw_logo()
-	_draw_card(0, 72.0)
-	_draw_card(1, _edge(size.y - 200.0) + 76.0)
+	for i in PLACES.size():
+		_draw_card(i, (72.0 if i == 0 else _edge(i - 1, size.y - 200.0) + 66.0))
 	_draw_help()
 
 
 func _draw_picture(which: int, shape: PackedVector2Array) -> void:
 	var picture := _pictures[which]
-	var lit := absf(_split - 0.5) / 0.12 * (1.0 if (which == 0) == (_split > 0.5) else -1.0)
-	var bright := lerpf(0.34, 1.0, smoothstep(-1.0, 1.0, lit)) * _shown
+	var lit := smoothstep(0.0, 1.0, _lit[which])
+	var bright := lerpf(0.34, 1.0, lit) * _shown
 	# Fill the panel, keeping the picture's own shape, centred on the panel.
-	var left := 0.0 if which == 0 else _edge(size.y)
-	var right := _edge(0.0) if which == 0 else size.x
+	var left := _edge(which - 1, size.y)
+	var right := _edge(which, 0.0)
 	var room := Vector2(maxf(right - left, 1.0), size.y)
 	var art := picture.get_size()
-	var zoom := maxf(room.x / art.x, room.y / art.y) * lerpf(1.06, 1.0, smoothstep(-1.0, 1.0, lit))
+	var zoom := maxf(room.x / art.x, room.y / art.y) * lerpf(1.06, 1.0, lit)
 	var from := Vector2(left, 0.0) + (room - art * zoom) * 0.5
 	var uvs := PackedVector2Array()
 	for p in shape:
@@ -185,10 +209,10 @@ func _draw_card(which: int, x: float) -> void:
 	var fade := 1.0 if on else 0.55
 	var y := size.y - 250.0
 	draw_string(_spaced, Vector2(x + 6, y - 112), place.where, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(CORAL if on else BONE, fade))
-	draw_string(_bold, Vector2(x, y), place.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 124 if on else 92, Color(BONE, fade))
-	draw_string(_spaced, Vector2(x + 6, y + 46), place.what, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(BONE, 0.85 * fade))
+	draw_string(_bold, Vector2(x, y), place.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 124 if on else 84, Color(BONE, fade))
 	if not on:
 		return
+	draw_string(_spaced, Vector2(x + 6, y + 46), place.what, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(BONE, 0.85))
 	var label := "LOADING" if _going != "" else "DROP IN"
 	var w := _bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x + 72.0
 	var at := Vector2(x + 2, y + 78)

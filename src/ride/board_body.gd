@@ -767,9 +767,9 @@ func _bail_tick(dt: float) -> void:
 	facing = facing.rotated(facing.y, spin * dt)
 
 
-## Get back on your feet where you stopped, pointing downhill.
-func stand_up() -> void:
-	var down := Vector3.DOWN.slide(ground_normal)
+## Get back on your feet where you stopped, pointing downhill or the way given.
+func stand_up(toward := Vector3.ZERO) -> void:
+	var down := toward.slide(ground_normal) if toward != Vector3.ZERO else Vector3.DOWN.slide(ground_normal)
 	if down.length() < 0.03:
 		down = travel()
 	var b := Basis.looking_at(down.normalized(), ground_normal)

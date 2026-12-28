@@ -6,6 +6,8 @@ extends Camera3D
 @export var view_distance := 1600.0
 
 const TOP_SPEED := 26.0
+## Physics layer for buildings the camera must not end up inside.
+const SOLID_LAYER := 4
 
 var _heading := Vector3.FORWARD
 var _pitch := 0.0
@@ -19,6 +21,7 @@ var _dip := Spring.new(Vector3.ZERO, 95.0, 0.45)
 var _noise := FastNoiseLite.new()
 var _clock := 0.0
 var _ray := PhysicsRayQueryParameters3D.new()
+var _wall := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
@@ -26,6 +29,7 @@ func _ready() -> void:
 	far = view_distance
 	_noise.frequency = 1.0
 	_ray.collision_mask = BoardBody.SNOW_LAYER
+	_wall.collision_mask = SOLID_LAYER
 	board.teleported.connect(snap)
 	board.landed.connect(_on_landed)
 	board.bailed.connect(func(_r: String) -> void: _shake = maxf(_shake, 0.8))
@@ -94,6 +98,13 @@ func _apply(pace: float) -> void:
 	var ahead := _heading.rotated(across, _pitch * 0.72)
 	var at := _focus - ahead * _distance + Vector3.UP * _height + across * _side
 	at += _dip.value
+
+	# Never back into a building.
+	_wall.from = _focus
+	_wall.to = at
+	var block := get_world_3d().direct_space_state.intersect_ray(_wall)
+	if block:
+		at = (block.position as Vector3) + (block.normal as Vector3) * 0.3
 
 	# Never sink into the snow behind the rider.
 	_ray.from = at + Vector3.UP * 4.0

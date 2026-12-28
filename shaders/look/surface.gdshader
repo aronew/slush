@@ -18,13 +18,16 @@ uniform float metal : hint_range(0.0, 1.0) = 0.0;
 uniform float stains : hint_range(0.0, 1.0) = 0.5;
 uniform float dusting : hint_range(0.0, 1.0) = 0.6;
 uniform vec3 snow_colour : source_color = vec3(0.86, 0.88, 0.93);
+uniform bool painted = false;      // times each instance's own colour
 
 varying vec3 world_at;
 varying vec3 world_up;
+varying vec3 paint;
 
 void vertex() {
 	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_up = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	paint = painted ? pow(COLOR.rgb, vec3(2.2)) : vec3(1.0);
 }
 
 void fragment() {
@@ -32,7 +35,7 @@ void fragment() {
 	vec3 c = texture(colour_map, uv).rgb;
 	float grey = dot(c, vec3(0.3, 0.59, 0.11));
 	c = mix(vec3(grey), c, saturation);
-	c = max(vec3(0.0), (c - 0.35) * contrast + 0.35) * tint;
+	c = max(vec3(0.0), (c - 0.35) * contrast + 0.35) * tint * paint;
 	float rough = texture(rough_map, uv).r;
 
 	// Rain streaks and damp patches, bigger than the scan repeats.

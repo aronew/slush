@@ -24,7 +24,7 @@ func _initialize() -> void:
 	main.tricks.set_physics_process(false)
 	main.rig.set_process(false)
 	board = main.board
-	slope = main.slope
+	slope = main.spot as TestSlope
 	board.landed.connect(func(r: BoardBody.Landing) -> void: landings.append(r))
 	board.bailed.connect(func(r: String) -> void: bails.append(r))
 	main.tricks.banked.connect(func(t: String, _p: int, _v: String) -> void: banked.append(t))

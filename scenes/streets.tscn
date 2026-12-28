@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/main.gd" id="main"]
+[ext_resource type="Script" path="res://src/ride/board_body.gd" id="board"]
+[ext_resource type="Script" path="res://src/ride/rider_rig.gd" id="rig"]
+[ext_resource type="Script" path="res://src/ride/ride_camera.gd" id="camera"]
+[ext_resource type="Script" path="res://src/ride/snow_fx.gd" id="fx"]
+[ext_resource type="Script" path="res://src/ride/ride_audio.gd" id="audio"]
+[ext_resource type="Script" path="res://src/ride/trick_tracker.gd" id="tricks"]
+[ext_resource type="Script" path="res://src/ride/player_input.gd" id="input"]
+[ext_resource type="Script" path="res://src/ui/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://src/ui/tuning_panel.gd" id="panel"]
+[ext_resource type="Script" path="res://src/ui/mini_map.gd" id="map"]
+[ext_resource type="Resource" path="res://tuning/ride_tuning.tres" id="tuning"]
+[ext_resource type="PackedScene" path="res://scenes/downtown.tscn" id="town"]
+
+[node name="Streets" type="Node3D"]
+script = ExtResource("main")
+
+[node name="RiderFill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-28, 18, 0)
+light_color = Color(0.86, 0.9, 1, 1)
+light_energy = 0.38
+light_specular = 0.2
+light_cull_mask = 2
+sky_mode = 1
+
+[node name="Downtown" parent="." instance=ExtResource("town")]
+
+[node name="Board" type="Node3D" parent="."]
+script = ExtResource("board")
+tuning = ExtResource("tuning")
+
+[node name="Rig" type="Node3D" parent="." node_paths=PackedStringArray("board")]
+script = ExtResource("rig")
+board = NodePath("../Board")
+
+[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("board")]
+current = true
+script = ExtResource("camera")
+view_distance = 16000.0
+board = NodePath("../Board")
+
+[node name="SnowFx" type="Node3D" parent="." node_paths=PackedStringArray("board")]
+script = ExtResource("fx")
+board = NodePath("../Board")
+
+[node name="Audio" type="Node" parent="." node_paths=PackedStringArray("board")]
+script = ExtResource("audio")
+board = NodePath("../Board")
+
+[node name="Tricks" type="Node" parent="." node_paths=PackedStringArray("board", "rig")]
+script = ExtResource("tricks")
+board = NodePath("../Board")
+rig = NodePath("../Rig")
+
+[node name="PlayerInput" type="Node" parent="." node_paths=PackedStringArray("board")]
+script = ExtResource("input")
+board = NodePath("../Board")
+
+[node name="Ui" type="CanvasLayer" parent="."]
+
+[node name="MiniMap" type="Control" parent="Ui" node_paths=PackedStringArray("board")]
+script = ExtResource("map")
+board = NodePath("../../Board")
+
+[node name="Hud" type="Control" parent="Ui" node_paths=PackedStringArray("board", "tricks", "input", "map")]
+script = ExtResource("hud")
+board = NodePath("../../Board")
+tricks = NodePath("../../Tricks")
+input = NodePath("../../PlayerInput")
+map = NodePath("../MiniMap")
+
+[node name="TuningPanel" type="PanelContainer" parent="Ui" node_paths=PackedStringArray("board")]
+script = ExtResource("panel")
+board = NodePath("../../Board")

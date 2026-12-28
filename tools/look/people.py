@@ -53,6 +53,8 @@ def figure(pose, seed=0):
         sh = chest + [0.20 * side, 0, 0.06]
         if pose.get("carry") == side:
             elbow, hand = sh + [0.09 * side, -0.08, -0.27], sh + [0.12 * side, 0.12, -0.42]
+        elif pose.get("cheer", 0) in (side, 2):
+            elbow, hand = sh + [0.16 * side, 0.03, 0.22], sh + [0.12 * side, 0.08, 0.50]
         elif pose.get("sit"):
             elbow, hand = sh + [0.06 * side, 0.08, -0.26], sh + [0.02 * side, 0.30, -0.30]
         else:

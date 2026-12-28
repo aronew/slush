@@ -214,7 +214,7 @@ func test_mashing_never_breaks_the_village() -> void:
 
 # --- The rest of the game around it -----------------------------------------
 
-func test_both_places_name_themselves_and_have_a_map() -> void:
+func test_village_and_mountain_name_themselves_and_have_a_map() -> void:
 	_check(main.hud.place == "NORTHLINE", "village name on screen")
 	_check(main.map.route.size() > 4 and not main.map.patches.is_empty(), "village map is drawn")
 	var other := (load("res://scenes/main.tscn") as PackedScene).instantiate() as RideMain
@@ -231,13 +231,16 @@ func _tap(screen: StartScreen, key: Key) -> void:
 	screen._input(e)
 
 
-func test_start_screen_picks_either_place() -> void:
+func test_start_screen_picks_every_place() -> void:
 	var screen := (load("res://scenes/start.tscn") as PackedScene).instantiate() as StartScreen
 	screen.goes = false
 	root.add_child(screen)
 	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	var picks: Array[String] = []
 	screen.chosen.connect(func(s: String) -> void: picks.append(s))
+	_tap(screen, KEY_ENTER)
+	_tap(screen, KEY_D)
+	_tap(screen, KEY_D)
 	_tap(screen, KEY_D)
 	_tap(screen, KEY_ENTER)
 	_tap(screen, KEY_LEFT)
@@ -254,11 +257,15 @@ func test_start_screen_picks_either_place() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	click.position = Vector2(120, 500)
-	screen._input(click)
+	for x: float in [120.0, 1000.0, 1800.0]:
+		click.position = Vector2(x, 500)
+		screen._input(click)
+		for i in 60:
+			screen._process(1.0 / 60.0)
+	var city := "res://scenes/streets.tscn"
 	var town := "res://scenes/urban.tscn"
 	var hill := "res://scenes/main.tscn"
-	_check(picks == ([hill, town, hill, town] as Array[String]), "keys, stick and mouse pick the right place, got %s" % [picks])
+	_check(picks == ([city, hill, town, hill, city, town, hill] as Array[String]), "keys, stick and mouse pick the right place, got %s" % [picks])
 	for s in picks:
 		_check(ResourceLoader.exists(s), "%s exists" % s)
 	screen.free()

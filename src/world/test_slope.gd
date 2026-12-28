@@ -51,6 +51,10 @@ func is_outside(at: Vector3) -> bool:
 	return absf(at.x) > HALF_WIDTH - 1.0 or -at.z > END - 3.0 or at.z > 26.0
 
 
+func demo_rider(board: BoardBody) -> RefCounted:
+	return DemoRider.new(board, self)
+
+
 func title() -> String:
 	return "BACKCOUNTRY"
 

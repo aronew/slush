@@ -14,6 +14,8 @@ const SLANT := 0.24
 ## What the top right corner says: the spot, then the mode.
 @export var place := "NORTHLINE"
 @export var mode := "FREE RIDE"
+## Times the run, in places that have a finish.
+var clock: RunClock
 ## Round map, bottom right. Hidden while it has no route.
 @export var map: MiniMap
 
@@ -32,6 +34,7 @@ var _note := ""
 var _note_time := 0.0
 var _controls_alpha := 1.0
 var _ridden := 0.0
+var _done_for := 0.0
 
 
 func _ready() -> void:
@@ -65,6 +68,7 @@ func _process(dt: float) -> void:
 		_ridden += dt
 	var want := 1.0 if show_controls and _ridden < 7.0 else 0.0
 	_controls_alpha = move_toward(_controls_alpha, want, dt * 2.0)
+	_done_for = _done_for + dt if clock and clock.state == RunClock.State.DONE else 0.0
 	queue_redraw()
 
 
@@ -106,7 +110,11 @@ func _draw() -> void:
 	_draw_shade(size.y - 230.0, 230.0, 0.0, 0.30)
 	_draw_logo()
 	_draw_place()
-	if _show > 0.0:
+	if clock and clock.state == RunClock.State.RIDING:
+		_draw_clock()
+	if _done_for > 0.0:
+		_draw_finish(smoothstep(0.25, 0.7, _done_for))
+	elif _show > 0.0:
 		_draw_trick(clampf(_show * 3.0, 0.0, 1.0))
 	if board:
 		_draw_speed()
@@ -149,6 +157,38 @@ func _draw_place() -> void:
 		x -= w
 		_label(_spaced, Vector2(x, y), part[0], 26, part[1])
 		x -= 14.0
+
+
+func _draw_clock() -> void:
+	var text := RunClock.as_text(clock.time)
+	# Held to the width of zeros, so it does not jitter as it counts.
+	var w := _bold.get_string_size("0:00.0", HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x
+	_label(_bold, Vector2((size.x - w) * 0.5, 76), text, 54, BONE)
+	if clock.best_time < INF:
+		var best := "BEST " + RunClock.as_text(clock.best_time)
+		var bw := _spaced.get_string_size(best, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		_label(_spaced, Vector2((size.x - bw) * 0.5, 106), best, 22, Color(BONE, 0.8))
+
+
+## How the run went, once over the line.
+func _draw_finish(alpha: float) -> void:
+	var at := Vector2(64.0 - (1.0 - alpha) * 60.0, size.y * 0.5 - 170.0)
+	draw_set_transform(at)
+	_plate(Vector2(34, 0), Vector2(560, 76), Color(CORAL, alpha))
+	draw_string(_bold, Vector2(76, 59), place + " DOWN", HORIZONTAL_ALIGNMENT_LEFT, -1, 60, Color(0.075, 0.08, 0.09, alpha))
+	var rows := [["TIME", RunClock.as_text(clock.time), RunClock.as_text(clock.best_time), clock.beat_time],
+			["STYLE", str(clock.style), str(clock.best_style), clock.beat_style]]
+	for i in rows.size():
+		var y := 88.0 + i * 92.0
+		_plate(Vector2(13.0 - i * 20.0, y), Vector2(560, 82), Color(INK, INK.a * alpha))
+		draw_string(_spaced, Vector2(52.0 - i * 20.0, y + 52), rows[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(BONE, 0.85 * alpha))
+		draw_string(_bold, Vector2(176.0 - i * 20.0, y + 62), rows[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 64, Color(BONE, alpha))
+		var note_text: String = "NEW BEST" if rows[i][3] else "BEST " + rows[i][2]
+		draw_string(_spaced, Vector2(384.0 - i * 20.0, y + 52), note_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
+				Color(CORAL if rows[i][3] else BONE, (1.0 if rows[i][3] else 0.7) * alpha))
+	var help := "VIEW  RIDE AGAIN     MENU  PLACES" if input and input.using_pad else "BACKSPACE  RIDE AGAIN     ESC  PLACES"
+	draw_set_transform(Vector2.ZERO)
+	_label(_spaced, at + Vector2(12, 312), help, 24, Color(BONE, 0.9 * alpha))
 
 
 func _draw_trick(alpha: float) -> void:

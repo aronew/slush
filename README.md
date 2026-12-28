@@ -4,7 +4,9 @@ A snowboard game with the weight of a skate game. Built in Godot 4.8.
 
 Pick where to ride when it starts:
 
-- **Urban**, Northline village: a short hill, a ramp onto the stair rail, the
+- **Urban**, Downtown: nine steep city blocks at dusk, from the gate at the top to a
+  finish arch in the square. A run takes about a minute, on the clock.
+- **Village**, Northline: a short hill, a ramp onto the stair rail, the
   stairs themselves, a concrete ledge, and a warm-up rail on the hill.
 - **Mountain**, Backcountry: a long open slope to carve, one big jump, one long rail.
 
@@ -37,6 +39,18 @@ Tab opens the tuning sliders, H shows the controls, G swaps regular and goofy.
 The marker remembers your speed as well as your place. Set it on the way to the
 jump and you can hit it again and again at the same pace.
 
+### Down the city
+
+The middle of the street is the fast line: point it and tuck. The trick line leaves it
+and comes back again and again. On the way down there are stair sets with handrails and
+hubbas, loading docks with a kicker, a plaza with benches, two roofs with a gap between
+them, an alley behind the shops, buried cars you can slide, roadworks with a snowplough
+to jump, a rail down the middle, and one big last jump into the crowd.
+
+The clock starts when you leave the gate and stops under the finish arch. Your best time
+and best style are kept on your computer. Going back to a marker turns the run into
+practice, so the clock goes away until you start again from the top.
+
 Flips only work off real jumps, so crouching for a landing never throws you over.
 
 ## Tune the feel
@@ -66,13 +80,16 @@ Good ones to start with:
 ## Watch it ride itself
 
 ```bash
-godot --path . res://scenes/main.tscn -- --demo
+godot --path . res://scenes/streets.tscn -- --demo
 ```
+
+Use `res://scenes/main.tscn` instead for the mountain.
 
 ## Tests
 
-The first two ride the real board with scripted sticks: one on the mountain, one in
-the village and through the start screen. The third puts the rider in every pose the
+The first three ride the real board with scripted sticks: on the mountain, in the
+village and through the start screen, and down the city by every line and every rail.
+The fourth puts the rider in every pose the
 ride can ask for, and checks that hands reach the board and no joint comes apart.
 
 ```bash
@@ -81,6 +98,10 @@ godot --headless --path . --script res://tests/test_ride.gd
 
 ```bash
 godot --headless --path . --script res://tests/test_places.gd
+```
+
+```bash
+godot --headless --path . --script res://tests/test_downtown.gd
 ```
 
 ```bash
@@ -100,13 +121,17 @@ use the default tuning, not your saved sliders.
 | `src/ride/rider_rig.gd` | The rider: every bone and cloth fold, posed by the physics each frame |
 | `src/ride/ride_camera.gd` | The camera |
 | `src/ride/trick_tracker.gd` | Trick names and style points |
-| `src/ui/start_screen.gd` | Urban or Mountain |
+| `src/run_clock.gd` | Times a run and keeps the best ones |
+| `src/ui/start_screen.gd` | Urban, Village or Mountain |
 | `src/world/spot.gd` | What every place to ride has to answer |
+| `src/world/downtown.gd` | The city as it is ridden: street, stairs, docks, roofs, rails, cars. The tables at the top are the layout |
+| `src/world/downtown_dressing.gd` | The city as it is seen: buildings, shops, signs, lamps, people, sky |
+| `src/dev/line_rider.gd` | Rides a written-down line, for the demo and the tests |
 | `src/world/northline.gd` | The village: run-in, ramp, rails, walls |
 | `src/world/test_slope.gd` | The mountain: slope, jump and rail, as one height function |
 | `src/world/look_kit.gd` | Every material, by name |
 | `src/world/hero_shot.gd` | The mockup's top picture, with the rider from the game |
-| `art/look/dusk.tres` | The light and sky both places share |
+| `art/look/dusk.tres` | The light and sky the places share |
 | `tools/look/` | Blender scripts that build the models |
 | `tools/make_audio.py` | Makes the stand-in sounds |
 
@@ -125,6 +150,14 @@ python tools/look/make_village.py .
 ```
 
 ```bash
+python tools/look/make_street.py .
+```
+
+```bash
+python tools/look/make_signs.py .
+```
+
+```bash
 python tools/look/make_player.py .
 ```
 
@@ -134,7 +167,11 @@ game blends between. It takes a minute or two. Body measurements live in both
 `tools/look/rider_pose.py` and `src/ride/rider_rig.gd`; `test_rider.gd` fails if they
 stop matching.
 
-`make_paint.py` makes the sign, tag, banner, board graphic and jacket print. `make_terrain.py` and
+`make_street.py` is the city: walls, windows, shop fronts, cars, lamps and people, as
+about sixty pieces the game puts together into buildings. `make_signs.py` paints the shop
+signs, posters and billboards; add a shop by adding a line to its lists.
+
+`make_paint.py` makes the Northline sign, tag, banner, board graphic and jacket print. `make_terrain.py` and
 `make_tree_cards.py` also need their source data, which is too big to keep here: the
 elevation tiles and the fir model listed in `art/CREDITS.md`.
 
