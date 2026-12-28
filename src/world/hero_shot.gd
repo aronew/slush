@@ -1,6 +1,6 @@
 class_name HeroShot
 extends Node3D
-## The mockup's top picture, held still: the posed rider on the rail, the snow
+## The mockup's top picture, held still: the rider on the rail, the snow
 ## they knock loose, and the lens. Used for side-by-side checks and the menu.
 
 const EYE := Vector3(0.0, 1.4, 0.0)
@@ -11,16 +11,37 @@ const RIDE_SPEED := 7.0
 
 
 func _ready() -> void:
-	var rider := (load("res://art/models/rider.glb") as PackedScene).instantiate()
-	LookKit.dress(rider)
-	var size := 1.09
-	rider.transform = Transform3D(Basis.from_scale(Vector3.ONE * size), RAIL_SPOT * (1.0 - size) + Vector3(0.0, 0.03, 0.0))
-	add_child(rider)
+	add_child(_rider())
 	add_child(_loose_snow())
 	add_child(_mist())
 	add_child(falling_snow(Vector3(0.4, 2.6, -4.2), Vector3(5.5, 3.0, 4.6), 620, 5))
 	add_child(falling_snow(Vector3(3.0, 5.0, -20.0), Vector3(18.0, 6.0, 12.0), 1500, 6))
 	add_child(_rider_light())
+
+
+## The rider from the game, held in a boardslide by the same rig that rides.
+func _rider() -> Node3D:
+	var held := Node3D.new()
+	var board := BoardBody.new()
+	held.add_child(board)
+	var rig := RiderRig.new()
+	rig.board = board
+	rig.ready.connect(func() -> void:
+		rig.set_process(false)
+		# Nose to the left, toes and chest down the rail, tipped toward the camera's right.
+		board.facing = Basis(Vector3.FORWARD, 0.10) * Basis(Vector3.UP, PI * 0.5)
+		board.global_position = RAIL_SPOT + Vector3(0.0, 0.03, 0.0)
+		board._remember()
+		board.mode = BoardBody.Mode.GRIND
+		board.velocity = Vector3(3.4, -1.4, -4.6)
+		for i in 90:
+			rig.pose(1.0 / 60.0)
+		# Caught at the top of a balancing swing.
+		rig._on_rail_for = 0.0
+		for i in 38:
+			rig.pose(1.0 / 60.0))
+	held.add_child(rig)
+	return held
 
 
 ## Points a camera the way the mockup's artist did.

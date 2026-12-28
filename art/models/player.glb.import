@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ck6o7ujtb272t"
-path="res://.godot/imported/rider.glb-cd60000a77284d6d9806fc7bfefde823.scn"
+uid="uid://ctpp8t7eyixui"
+path="res://.godot/imported/player.glb-98fdd5e7b7ca0967a0f5b7d7ea16d74b.scn"
 
 [deps]
 
-source_file="res://art/models/rider.glb"
-dest_files=["res://.godot/imported/rider.glb-cd60000a77284d6d9806fc7bfefde823.scn"]
+source_file="res://art/models/player.glb"
+dest_files=["res://.godot/imported/player.glb-98fdd5e7b7ca0967a0f5b7d7ea16d74b.scn"]
 
 [params]
 

@@ -54,7 +54,9 @@ static func _make(title: String) -> Material:
 			glass.set_shader_parameter("noise_map", load(TEXTURES + "noise.png"))
 			return glass
 		"jacket":
-			return _fabric(Color(0.61, 0.262, 0.145), Color(0.28, 0.10, 0.05), 0.66, 0.17)
+			var shell := _fabric(Color(0.61, 0.262, 0.145), Color(0.28, 0.10, 0.05), 0.66, 0.17)
+			shell.set_shader_parameter("print_map", load(TEXTURES + "back_print.png"))
+			return shell
 		"trousers_near":
 			var baggy := _fabric(Color(0.155, 0.150, 0.156), Color(0.075, 0.074, 0.080), 0.70, 0.17)
 			baggy.set_shader_parameter("crease", 0.45)
@@ -74,11 +76,11 @@ static func _make(title: String) -> Material:
 		"glove":
 			return _plain(Color(0.050, 0.050, 0.055), 0.72)
 		"knit":
-			return _plain(Color(0.085, 0.086, 0.096), 0.95)
+			return _plain(Color(0.105, 0.108, 0.122), 0.95)
 		"gaiter":
 			return _plain(Color(0.030, 0.030, 0.036), 0.92)
 		"lens":
-			return _plain(Color(0.55, 0.20, 0.09), 0.06, 0.85)
+			return _plain(Color(0.78, 0.27, 0.10), 0.05, 0.92)
 		"edge":
 			return _plain(Color(0.55, 0.55, 0.57), 0.25, 1.0)
 		"topsheet":

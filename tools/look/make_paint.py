@@ -66,3 +66,15 @@ shape([(0,.76),(.55,.70),(1,.80),(1,.90),(.4,.82),(0,.86)],cream)
 a=np.asarray(im).astype(float); n=gaussian_filter(r.standard_normal((H,W)),(14,1.2)); n/=n.std(); s=gaussian_filter(r.standard_normal((H,W)),2.0); s/=s.std()
 a=np.where((n+.6*s>1.9)[...,None],np.array([30,31,34]),a); a*=1+.03*s[...,None]
 Image.fromarray(a.clip(0,255).astype('uint8')).save(T+'topsheet.png')
+
+# --- The print on the back of the jacket, cracked a little from wear
+W,H=1024,346; im=Image.new('L',(W,H)); d=ImageDraw.Draw(im); r=np.random.default_rng(5)
+text('SLUSH',-62,330,6)
+im=im.transform((W,H),Image.AFFINE,(1.10,0,-51,0,1,0),Image.BICUBIC); word=np.asarray(im).astype(float)/255
+im=Image.new('L',(W*2,H*2)); d=ImageDraw.Draw(im)
+d.polygon([(x*W*2,y*H*2) for x,y in [(.10,.90),(.86,.80),(.93,.74),(.80,.86),(.90,.86),(.40,.99),(.52,.91),(.07,.97)]],fill=255)
+dash=np.asarray(im.resize((W,H),Image.LANCZOS)).astype(float)/255
+crack=np.clip(1.05-.9*np.clip(noise(H,W,1.6)-1.5,0,1)-.5*np.clip(noise(H,W,9)-1.4,0,1),0,1)
+col=np.zeros((H,W,4)); al=np.maximum(word,dash); mix=(dash>word)[...,None]
+col[...,:3]=np.where(mix,np.array([32,32,36]),np.array([240,232,222])); col[...,3]=al*crack*245
+Image.fromarray(col.clip(0,255).astype('uint8')).save(T+'back_print.png')

@@ -573,10 +573,9 @@ func test_arms_are_settled_after_a_respawn() -> void:
 	# Leave with the arms swinging, then check the first frame back.
 	_hit_jump(19.0, true, _spin_to(360.0))
 	_drop(60.0, 15.0)
-	var parts: Dictionary = main.rig._parts
-	var head_height: float = (parts["head"] as Node3D).global_position.y
-	for hand: String in ["front_arm_end", "rear_arm_end"]:
-		_check((parts[hand] as Node3D).global_position.y < head_height, "%s is above the head" % hand)
+	var head_height: float = main.rig.joint("head").origin.y
+	for hand: String in ["hand_l", "hand_r"]:
+		_check(main.rig.joint(hand).origin.y < head_height, "%s is above the head" % hand)
 
 
 func test_button_mashing_never_breaks_it() -> void:

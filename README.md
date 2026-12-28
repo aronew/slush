@@ -71,8 +71,9 @@ godot --path . res://scenes/main.tscn -- --demo
 
 ## Tests
 
-These ride the real board with scripted sticks: the first on the mountain, the
-second in the village and through the start screen.
+The first two ride the real board with scripted sticks: one on the mountain, one in
+the village and through the start screen. The third puts the rider in every pose the
+ride can ask for, and checks that hands reach the board and no joint comes apart.
 
 ```bash
 godot --headless --path . --script res://tests/test_ride.gd
@@ -80,6 +81,10 @@ godot --headless --path . --script res://tests/test_ride.gd
 
 ```bash
 godot --headless --path . --script res://tests/test_places.gd
+```
+
+```bash
+godot --headless --path . --script res://tests/test_rider.gd
 ```
 
 Run `godot --headless --path . --import` once first on a fresh clone. The tests
@@ -92,7 +97,7 @@ use the default tuning, not your saved sliders.
 | `src/ride/board_body.gd` | The physics: snow, air, rail, crashing |
 | `src/ride/ride_tuning.gd` | Every feel setting |
 | `src/ride/trick_stick.gd` | Reads the flick of the right stick |
-| `src/ride/rider_rig.gd` | The stand-in rider, posed by the physics |
+| `src/ride/rider_rig.gd` | The rider: every bone and cloth fold, posed by the physics each frame |
 | `src/ride/ride_camera.gd` | The camera |
 | `src/ride/trick_tracker.gd` | Trick names and style points |
 | `src/ui/start_screen.gd` | Urban or Mountain |
@@ -100,7 +105,7 @@ use the default tuning, not your saved sliders.
 | `src/world/northline.gd` | The village: run-in, ramp, rails, walls |
 | `src/world/test_slope.gd` | The mountain: slope, jump and rail, as one height function |
 | `src/world/look_kit.gd` | Every material, by name |
-| `src/world/hero_shot.gd` | The mockup's top picture, posed |
+| `src/world/hero_shot.gd` | The mockup's top picture, with the rider from the game |
 | `art/look/dusk.tres` | The light and sky both places share |
 | `tools/look/` | Blender scripts that build the models |
 | `tools/make_audio.py` | Makes the stand-in sounds |
@@ -120,10 +125,16 @@ python tools/look/make_village.py .
 ```
 
 ```bash
-python tools/look/make_rider.py .
+python tools/look/make_player.py .
 ```
 
-`make_paint.py` makes the sign, tag, banner and board graphic. `make_terrain.py` and
+`make_player.py` is the rider. It cuts the jacket and trousers, lets them settle on the
+body in five poses with Blender's cloth simulation, and saves the folds as shapes the
+game blends between. It takes a minute or two. Body measurements live in both
+`tools/look/rider_pose.py` and `src/ride/rider_rig.gd`; `test_rider.gd` fails if they
+stop matching.
+
+`make_paint.py` makes the sign, tag, banner, board graphic and jacket print. `make_terrain.py` and
 `make_tree_cards.py` also need their source data, which is too big to keep here: the
 elevation tiles and the fir model listed in `art/CREDITS.md`.
 
@@ -134,6 +145,4 @@ The model scripts also save `.blend` files in `art/blender`, to open and edit by
 Add `*.f32` to the export preset's non-resource include filter, or the far forest
 will be missing.
 
-The rider you play as and the sounds are still placeholders. The detailed rider in
-the Urban picture is a posed model, not yet animated. Art sources are listed in
-`art/CREDITS.md`.
+The sounds are still placeholders. Art sources are listed in `art/CREDITS.md`.
