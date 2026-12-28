@@ -15,6 +15,8 @@ const DEAD_ZONE := 0.16
 ## Off while the demo or a test is riding.
 var enabled := true
 var using_pad := false
+## On-screen thumb controls, where there are any.
+var touch: TouchControls
 
 var _pad := 0
 
@@ -78,6 +80,13 @@ func read_into(intent: RideIntent) -> void:
 	intent.pop_button = Input.is_action_pressed(&"pop")
 	intent.grab_left = Input.get_action_strength(&"grab_left") > 0.35
 	intent.grab_right = Input.get_action_strength(&"grab_right") > 0.35
+	if touch and touch.used:
+		if touch.steer != Vector2.ZERO:
+			intent.steer = touch.steer
+		if board.mode != BoardBody.Mode.GROUND and touch.trick != Vector2.ZERO:
+			intent.trick = touch.trick
+		intent.pop_button = intent.pop_button or touch.pop
+		intent.grab_right = intent.grab_right or touch.grab
 
 
 ## Softer near the middle, so small corrections are easy at speed.

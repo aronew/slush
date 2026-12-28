@@ -38,6 +38,11 @@ const REACH := {"air_con": 130.0, "pipe": 120.0, "wall_lamp": 170.0, "news_box":
 		"person_2": 190.0, "person_3": 190.0, "person_4": 190.0, "person_5": 190.0, "person_6": 190.0, "person_7": 190.0, "person_8": 190.0,
 		"fence": 200.0, "bench_seat": 160.0, "awning": 260.0, "tree_a": 260.0, "tree_b": 260.0}
 const NO_SHADOW := ["win_sash", "win_arch", "win_loft", "shop_middle", "shop_side", "doorway", "shutter", "sign_tall", "fence", "air_con", "pipe", "band", "festoon", "news_box", "cone", "wall_lamp"]
+## What still casts a shadow in a browser.
+const LITE_SHADOW := ["snowplough", "car_saloon", "car_hatch", "car_wagon", "van", "street_lamp", "tree_a", "tree_b", "bench_seat", "barrier"]
+## How far off a browser still draws a piece. Lit windows and shops carry furthest.
+const LITE_REACH := {"win_sash": 430.0, "win_arch": 430.0, "win_loft": 430.0, "win_bay": 430.0, "shop_middle": 330.0, "shop_side": 330.0,
+		"finish_arch": 500.0, "festoon": 330.0, "cornice": 330.0, "sign_tall": 330.0, "water_tower": 330.0}
 
 const SUN_TURN := 7.5
 const SUN_HEIGHT := 12.5
@@ -114,6 +119,10 @@ func _flush() -> void:
 		node.multimesh = many
 		if REACH.has(pool.piece):
 			node.visibility_range_end = REACH[pool.piece]
+		if Lite.on():
+			node.visibility_range_end = (REACH[pool.piece] as float) * 0.7 if REACH.has(pool.piece) else LITE_REACH.get(pool.piece, 210.0)
+			if pool.piece not in LITE_SHADOW:
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if pool.piece in NO_SHADOW:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
@@ -609,6 +618,8 @@ func _light(at: Vector3, colour: Color, energy: float, reach: float, seen: float
 	lamp.distance_fade_enabled = true
 	lamp.distance_fade_begin = seen
 	lamp.distance_fade_length = seen * 0.35
+	if Lite.on():
+		lamp.distance_fade_begin = seen * 0.6
 	lamp.position = at
 	add_child(lamp)
 
@@ -973,4 +984,7 @@ func _set_sky() -> void:
 	town.sun.light_energy = 1.15
 	town.sun.light_color = Color(1.0, 0.68, 0.46)
 	town.sun.directional_shadow_max_distance = 150.0
+	if Lite.on():
+		town.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		town.sun.directional_shadow_max_distance = 42.0
 	world.environment = ours

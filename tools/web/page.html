@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SLUSH</title>
+<meta name="claude:search" content="SLUSH is a 3D snowboarding game you play in the browser. Ride nine steep snowy city blocks at dusk against the clock, a village stair rail, or an open mountain with a big jump, doing spins, grabs and rail slides. Plays with a keyboard, gamepad or thumbs on a phone, in the spirit of skateboarding games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<style>
+@font-face{font-family:Title;src:url(title.woff2) format("woff2");font-display:block}
+:root{color-scheme:dark;--ink:#0e0f12;--bone:#f0ebe1;--coral:#f56142}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--bone);font:500 17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+#canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#cover{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;overflow:auto;touch-action:pan-y;
+	padding:max(24px,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+	background:linear-gradient(90deg,rgb(14 15 18/.86),rgb(14 15 18/.45) 48%,rgb(14 15 18/0) 75%),linear-gradient(0deg,rgb(14 15 18/.8),rgb(14 15 18/0) 55%),url(city.jpg) 50% 45%/cover}
+h1{font:normal 400 clamp(76px,17vw,190px)/.8 Title,Impact,sans-serif;letter-spacing:-.01em}
+#cover p{max-width:34em}
+.go{display:flex;flex-wrap:wrap;gap:14px;align-items:center;min-height:64px}
+button{font:400 32px/1 Title,Impact,sans-serif;min-height:60px;padding:0 34px;border:0;cursor:pointer;color:var(--ink);background:var(--coral);transform:skewX(-13deg)}
+button span{display:block;transform:skewX(13deg)}
+button.quiet{background:rgb(14 15 18/.72);color:var(--bone)}
+button:hover{filter:brightness(1.1)}
+button:focus-visible{outline:3px solid var(--bone);outline-offset:3px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 18px;font-size:15px;max-width:44em}
+dt{color:var(--coral);font-weight:700}
+#bar{flex:1 1 280px;max-width:460px;height:12px;background:rgb(240 235 225/.22);transform:skewX(-13deg)}
+#bar i{display:block;height:100%;width:0;background:var(--coral)}
+#corner{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));display:flex;gap:8px;--claude-color:#f0ebe1}
+#turn{position:fixed;inset:0;display:none;place-content:center;text-align:center;padding:32px;background:var(--ink);font:400 34px/1.15 Title,Impact,sans-serif}
+[hidden]{display:none!important}
+.keys-touch{display:none}
+@media (pointer:coarse){.keys-board{display:none}.keys-touch{display:grid}}
+@media (max-height:480px){h1{font-size:84px}#cover{gap:10px}dl{font-size:13px}}
+@media (orientation:portrait) and (pointer:coarse){body.riding #turn{display:grid}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">SLUSH needs a browser with canvas support.</canvas>
+<main id="cover">
+	<div id="corner"><claude-comment></claude-comment><claude-share></claude-share></div>
+	<h1>SLUSH</h1>
+	<p>Snowboard a steep city at dusk against the clock, a village stair rail, or the open mountain.</p>
+	<div class="go" id="ready">
+		<button id="play"><span>PLAY</span></button>
+		<button id="full" class="quiet keys-board"><span>FULL SCREEN</span></button>
+		<span id="weight"></span>
+	</div>
+	<div class="go" id="busy" hidden><div id="bar"><i></i></div><span id="said" role="status"></span></div>
+	<dl class="keys-board">
+		<dt>A D</dt><dd>Carve, and spin in the air</dd>
+		<dt>W S</dt><dd>Tuck, brake</dd>
+		<dt>Space</dt><dd>Hold to crouch, let go to pop</dd>
+		<dt>Q E</dt><dd>Grab, with the arrow keys to pick which</dd>
+		<dt>Backspace, Esc</dt><dd>Start again, choose another place</dd>
+	</dl>
+	<dl class="keys-touch">
+		<dt>Left thumb</dt><dd>Carve, and spin in the air</dd>
+		<dt>POP</dt><dd>Hold to crouch, let go to pop</dd>
+		<dt>GRAB</dt><dd>Hold in the air, slide to pick which</dd>
+	</dl>
+</main>
+<div id="turn">Turn your phone sideways to ride</div>
+<script src="index.js"></script>
+<script>
+{
+	const files = __FILES__;
+	const $ = id => document.getElementById(id);
+	const total = files["index.wasm"].download + files["index.pck"].download;
+	const mb = n => Math.round(n / 1048576);
+	let got = 0;
+	let failed = false;
+	const say = text => { if (!failed) $("said").textContent = text; };
+	const progress = n => {
+		got += n;
+		$("bar").firstElementChild.style.width = Math.min(got / total, 1) * 100 + "%";
+		say(got < total ? mb(got) + " of " + mb(total) + " MB" : "Starting, about 10 seconds");
+	};
+
+	// Each file comes squeezed and in parts. Joined and opened up as they arrive.
+	const joined = parts => {
+		let i = 0, reader = null;
+		return new ReadableStream({
+			async pull(out) {
+				for (;;) {
+					if (!reader) {
+						if (i === parts.length) return out.close();
+						const answer = await plain(parts[i++]).catch(() => ({ ok: false, status: "no connection" }));
+						if (!answer.ok) {
+							const why = new Error("the download stopped (" + answer.status + ")");
+							fail(why);
+							throw why;
+						}
+						reader = answer.body.getReader();
+					}
+					const { done, value } = await reader.read().catch(why => { fail(why); throw why; });
+					if (done) { reader = null; continue; }
+					progress(value.length);
+					return out.enqueue(value);
+				}
+			},
+		});
+	};
+	const plain = window.fetch.bind(window);
+	window.fetch = (what, how) => {
+		const name = String(what && what.url || what).split("/").pop().split("?")[0];
+		if (!files[name]) return plain(what, how);
+		const open = joined(files[name].parts).pipeThrough(new DecompressionStream("gzip"));
+		return Promise.resolve(new Response(open, { headers: { "Content-Type": name.endsWith(".wasm") ? "application/wasm" : "application/octet-stream" } }));
+	};
+
+	const fail = why => {
+		console.error(why);
+		$("busy").hidden = false;
+		$("ready").hidden = true;
+		$("bar").hidden = true;
+		say("SLUSH could not start: " + (why && why.message || why) + ". Reload the page to try again.");
+		failed = true;
+	};
+	const start = async full => {
+		$("ready").hidden = true;
+		$("busy").hidden = false;
+		progress(0);
+		if (full) {
+			try {
+				await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+				await screen.orientation.lock("landscape");
+			} catch (no) { /* a phone or frame that does not allow it still plays */ }
+		}
+		try {
+			const engine = new Engine({ executable: "index", canvas: $("canvas"), canvasResizePolicy: 2, focusCanvas: true,
+				gdextensionLibs: [], experimentalVK: false, ensureCrossOriginIsolationHeaders: false, args: [] });
+			await engine.startGame({ onProgress() {} });
+			$("cover").hidden = true;
+			document.body.classList.add("riding");
+			$("canvas").focus();
+		} catch (why) { fail(why); }
+	};
+	$("weight").textContent = mb(total) + " MB download";
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (missing.length || !window.DecompressionStream) fail("this browser is missing " + (missing.join(", ") || "a feature it needs"));
+	$("play").onclick = () => start(matchMedia("(pointer:coarse)").matches);
+	$("full").onclick = () => start(true);
+	addEventListener("pointerdown", () => { if (document.body.classList.contains("riding")) $("canvas").focus(); });
+	addEventListener("contextmenu", e => e.preventDefault());
+}
+</script>
+</body>
+</html>

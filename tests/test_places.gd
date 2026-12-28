@@ -231,6 +231,56 @@ func _tap(screen: StartScreen, key: Key) -> void:
 	screen._input(e)
 
 
+func test_thumbs_can_ride() -> void:
+	var touch := TouchControls.new()
+	root.add_child(touch)
+	touch.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	touch.size = Vector2(1920, 1080)
+	_check(not touch.visible, "hidden until the screen is touched")
+	_thumb(touch, 0, Vector2(400, 700), true)
+	_slide(touch, 0, Vector2(400 + TouchControls.REACH, 700))
+	_check(touch.visible and touch.steer.is_equal_approx(Vector2(1, 0)), "left thumb steers, got %s" % touch.steer)
+	_thumb(touch, 1, Vector2(1690, 860), true)
+	_check(touch.pop and touch.steer.x > 0.9, "both thumbs at once")
+	var intent := RideIntent.new()
+	main.input.touch = touch
+	main.input.enabled = true
+	main.input.read_into(intent)
+	_check(intent.pop_button and intent.steer.x > 0.9, "the board hears both")
+	_thumb(touch, 1, Vector2(1690, 860), false)
+	_check(not touch.pop and touch.steer.x > 0.9, "letting go of one keeps the other")
+	_thumb(touch, 1, Vector2(1420, 930), true)
+	_slide(touch, 1, Vector2(1420, 800))
+	_check(touch.grab and touch.trick.y < -0.9, "grab, and slide to pick which, got %s" % touch.trick)
+	_thumb(touch, 0, Vector2(400, 700), false)
+	_thumb(touch, 1, Vector2(1420, 800), false)
+	_check(touch.steer == Vector2.ZERO and touch.trick == Vector2.ZERO and not touch.grab, "hands off")
+	var heard: Array[String] = []
+	touch.again_pressed.connect(func() -> void: heard.append("again"))
+	touch.places_pressed.connect(func() -> void: heard.append("places"))
+	_thumb(touch, 0, touch._button("again").get_center(), true)
+	_thumb(touch, 0, touch._button("places").get_center(), true)
+	_check(heard == (["again", "places"] as Array[String]), "both buttons, got %s" % [heard])
+	main.input.touch = null
+	TouchControls.seen = false
+	touch.free()
+
+
+func _thumb(touch: TouchControls, finger: int, at: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.position = at
+	event.pressed = down
+	touch._input(event)
+
+
+func _slide(touch: TouchControls, finger: int, at: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = finger
+	event.position = at
+	touch._input(event)
+
+
 func test_start_screen_picks_every_place() -> void:
 	var screen := (load("res://scenes/start.tscn") as PackedScene).instantiate() as StartScreen
 	screen.goes = false

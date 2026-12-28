@@ -216,6 +216,8 @@ static func _make_downtown(title: String) -> Material:
 				behind.set_shader_parameter("shop", true)
 				behind.set_shader_parameter("room", Vector3(3.5, 2.9, 5.0))
 				behind.set_shader_parameter("power", 1.25)
+			if Lite.on():
+				behind.set_shader_parameter("power", 2.3 if title == "shop" else 1.9)
 			return behind
 		"sign_wide":
 			return _sign("signs_wide", Vector2(2, 12))

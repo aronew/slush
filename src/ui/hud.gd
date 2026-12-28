@@ -16,6 +16,8 @@ const SLANT := 0.24
 @export var mode := "FREE RIDE"
 ## Times the run, in places that have a finish.
 var clock: RunClock
+## On-screen thumb controls, where there are any.
+var touch: TouchControls
 ## Round map, bottom right. Hidden while it has no route.
 @export var map: MiniMap
 
@@ -69,6 +71,13 @@ func _process(dt: float) -> void:
 	var want := 1.0 if show_controls and _ridden < 7.0 else 0.0
 	_controls_alpha = move_toward(_controls_alpha, want, dt * 2.0)
 	_done_for = _done_for + dt if clock and clock.state == RunClock.State.DONE else 0.0
+	if touch and touch.used and map and map.anchor_top > 0.5:
+		# The right thumb needs that corner.
+		map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		map.offset_left = -MiniMap.RADIUS * 2.0 - 52.0
+		map.offset_right = -52.0
+		map.offset_top = 100.0
+		map.offset_bottom = 100.0 + MiniMap.RADIUS * 2.0
 	queue_redraw()
 
 
@@ -186,13 +195,16 @@ func _draw_finish(alpha: float) -> void:
 		var note_text: String = "NEW BEST" if rows[i][3] else "BEST " + rows[i][2]
 		draw_string(_spaced, Vector2(384.0 - i * 20.0, y + 52), note_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
 				Color(CORAL if rows[i][3] else BONE, (1.0 if rows[i][3] else 0.7) * alpha))
-	var help := "VIEW  RIDE AGAIN     MENU  PLACES" if input and input.using_pad else "BACKSPACE  RIDE AGAIN     ESC  PLACES"
+	var help := "" if touch and touch.used else "VIEW  RIDE AGAIN     MENU  PLACES" if input and input.using_pad else "BACKSPACE  RIDE AGAIN     ESC  PLACES"
 	draw_set_transform(Vector2.ZERO)
 	_label(_spaced, at + Vector2(12, 312), help, 24, Color(BONE, 0.9 * alpha))
 
 
 func _draw_trick(alpha: float) -> void:
 	var at := Vector2(64.0, size.y - 176.0)
+	if touch and touch.used:
+		# Up out of the way of the left thumb.
+		at.y = 380.0
 	var name_size := 46
 	var w := _bold.get_string_size(_text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
 	var grow := 1.0 + _pulse * _pulse * 0.05
@@ -228,6 +240,8 @@ func _draw_speed() -> void:
 	var kmh := "%d" % roundi(board.speed() * 3.6)
 	var right := size.x - (60.0 if not map or not map.visible else 308.0)
 	var y := size.y - 74.0
+	if touch and touch.used:
+		y = 100.0 + MiniMap.RADIUS * 2.0 - 26.0
 	_label(_spaced, Vector2(right - 58, y), "KM/H", 22, Color(BONE, 0.85))
 	var w := _bold.get_string_size(kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
 	_label(_bold, Vector2(right - 72 - w, y), kmh, 64, BONE)
@@ -248,7 +262,16 @@ func _draw_controls(alpha: float) -> void:
 	]
 	var rows: Array = pad if input.using_pad else keys
 	rows.append(["TAB", "FEEL SLIDERS    /    H HIDE THIS"])
+	if touch and touch.used:
+		rows = [
+			["LEFT THUMB", "CARVE    /    UP TUCK    /    DOWN BRAKE"],
+			["POP", "HOLD TO CROUCH, LET GO TO POP"],
+			["IN THE AIR", "LEFT THUMB SPIN    /    HOLD GRAB, SLIDE TO PICK"],
+		]
 	var y := 172.0
+	if touch and touch.used:
+		# A phone is small: draw this larger.
+		draw_set_transform(Vector2(-26.0, -60.0), 0.0, Vector2.ONE * 1.5)
 	var tall := rows.size() * 34.0 + 26.0
 	draw_colored_polygon(PackedVector2Array([Vector2(66, y - 36), Vector2(786, y - 36),
 			Vector2(772, y - 36 + tall), Vector2(52, y - 36 + tall)]), Color(INK, 0.66 * alpha))
@@ -256,3 +279,4 @@ func _draw_controls(alpha: float) -> void:
 		draw_string(_bold, Vector2(86, y), row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(CORAL, alpha))
 		draw_string(_medium, Vector2(226, y), row[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(BONE, 0.92 * alpha))
 		y += 34.0
+	draw_set_transform(Vector2.ZERO)

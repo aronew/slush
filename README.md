@@ -36,6 +36,9 @@ Pick where to ride when it starts:
 
 Tab opens the tuning sliders, H shows the controls, G swaps regular and goofy.
 
+On a touch screen the left thumb carves and spins. Hold POP and let go to jump, hold
+GRAB in the air and slide to pick which. AGAIN and PLACES are at the top.
+
 The marker remembers your speed as well as your place. Set it on the way to the
 jump and you can hit it again and again at the same pace.
 
@@ -123,6 +126,8 @@ use the default tuning, not your saved sliders.
 | `src/ride/trick_tracker.gd` | Trick names and style points |
 | `src/run_clock.gd` | Times a run and keeps the best ones |
 | `src/ui/start_screen.gd` | Urban, Village or Mountain |
+| `src/ui/touch_controls.gd` | Thumb controls, shown once a screen is touched |
+| `src/lite.gd` | Keeps the browser version smooth. Does nothing in the desktop game |
 | `src/world/spot.gd` | What every place to ride has to answer |
 | `src/world/downtown.gd` | The city as it is ridden: street, stairs, docks, roofs, rails, cars. The tables at the top are the layout |
 | `src/world/downtown_dressing.gd` | The city as it is seen: buildings, shops, signs, lamps, people, sky |
@@ -176,6 +181,23 @@ signs, posters and billboards; add a shop by adding a line to its lists.
 elevation tiles and the fir model listed in `art/CREDITS.md`.
 
 The model scripts also save `.blend` files in `art/blender`, to open and edit by hand.
+
+## Build the browser version
+
+`tools/web/build.py` makes a smaller copy of the game for a web page and leaves this
+project alone. It needs Python with `bpy`, `numpy` and `Pillow`, and Godot's 4.8 export
+templates. Give it the project, Godot, and a new empty folder to work in.
+
+```bash
+python tools/web/build.py . /path/to/godot /path/to/empty/folder
+```
+
+The page lands in `export/web`. It needs a web server, since a browser will not load it
+from disk.
+
+A browser only runs Godot's simpler renderer. So this version has smaller pictures,
+fewer trees, plainer light and shorter shadows, and it lowers its own sharpness, then
+its shadows, when frames come slowly. Judge the look in the desktop game.
 
 ## Before you export a build
 

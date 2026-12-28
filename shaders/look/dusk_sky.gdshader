@@ -11,13 +11,17 @@ uniform vec3 high_tint : source_color = vec3(0.50, 0.70, 0.93);
 uniform vec3 low_tint : source_color = vec3(0.98, 0.70, 0.62);
 uniform vec3 cloud_pink : source_color = vec3(1.0, 0.56, 0.52);
 uniform float glow = 1.0;
+// The browser build keeps the photo as an ordinary picture: the square root of the
+// light, over this much. Zero when it is the real thing.
+uniform float packed = 0.0;
 
 const float COVER = 1088.0 / 2048.0;
 
 vec3 photo_at(vec3 dir) {
 	float turn = atan(dir.x, -dir.z) - sun_turn;
 	float up = asin(clamp(dir.y, -1.0, 1.0)) - lift * exp(-max(dir.y, 0.0) * 1.2);
-	return textureLod(photo, vec2(0.5 + turn / TAU, clamp((0.5 - up / PI) / COVER, 0.002, 0.985)), 0.0).rgb;
+	vec3 c = textureLod(photo, vec2(0.5 + turn / TAU, clamp((0.5 - up / PI) / COVER, 0.002, 0.985)), 0.0).rgb;
+	return packed > 0.0 ? c * c * packed : c;
 }
 
 void sky() {

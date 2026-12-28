@@ -42,6 +42,14 @@ func _ready() -> void:
 		clock = RunClock.new(spot.title(), -spot.start_transform().origin.z + 4.0, spot.finish_line())
 		hud.clock = clock
 		hud.mode = "TOP TO BOTTOM"
+	if DisplayServer.is_touchscreen_available():
+		_add_touch()
+	if Lite.on():
+		var lite := Lite.new()
+		lite.sun = spot.find_child("Sun", true, false) as DirectionalLight3D
+		if not lite.sun:
+			lite.sun = get_node_or_null("Sun") as DirectionalLight3D
+		add_child(lite)
 	restart()
 	if "--demo" in OS.get_cmdline_user_args():
 		start_demo()
@@ -76,6 +84,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_G:
 			board.goofy = not board.goofy
 			hud.note("GOOFY" if board.goofy else "REGULAR")
+
+
+func _add_touch() -> void:
+	var touch := TouchControls.new()
+	touch.again_pressed.connect(restart)
+	touch.places_pressed.connect(leave)
+	$Ui.add_child(touch)
+	input.touch = touch
+	hud.touch = touch
 
 
 func _find_spot() -> Spot:

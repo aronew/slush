@@ -38,6 +38,7 @@ var _pictures: Array[Texture2D] = []
 var _bold: Font = preload("res://fonts/BarlowCondensed-BoldItalic.woff2")
 var _medium: Font = preload("res://fonts/BarlowCondensed-MediumItalic.woff2")
 var _spaced := FontVariation.new()
+var _frames_since := 0
 
 
 func _ready() -> void:
@@ -59,6 +60,13 @@ func _process(dt: float) -> void:
 		_lit[i] = lerpf(_lit[i], 1.0 if i == picked else 0.0, ease_)
 	if _going != "":
 		_wait += dt
+		_frames_since += 1
+		if _frames_since == 3:
+			# By now LOADING is on the screen, which matters where loading stops everything.
+			ResourceLoader.load_threaded_request(_going)
+		if _frames_since < 4:
+			queue_redraw()
+			return
 		match ResourceLoader.load_threaded_get_status(_going):
 			ResourceLoader.THREAD_LOAD_LOADED:
 				get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get(_going))
@@ -77,6 +85,8 @@ func _want_end(which: int) -> float:
 func _input(event: InputEvent) -> void:
 	if _going != "":
 		return
+	if event is InputEventScreenTouch:
+		TouchControls.seen = true
 	if event is InputEventMouseMotion:
 		_point_at((event as InputEventMouseMotion).position)
 	elif event is InputEventMouseButton:
@@ -105,7 +115,7 @@ func _input(event: InputEvent) -> void:
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 				drop_in()
 			KEY_ESCAPE:
-				if goes:
+				if goes and not OS.has_feature("web"):
 					get_tree().quit()
 
 
@@ -137,7 +147,7 @@ func drop_in() -> void:
 	if goes:
 		_going = scene
 		_wait = 0.0
-		ResourceLoader.load_threaded_request(scene)
+		_frames_since = 0
 
 
 ## Where the slanted right-hand side of a picture is, at height y.
@@ -221,6 +231,10 @@ func _draw_card(which: int, x: float) -> void:
 
 
 func _draw_help() -> void:
-	var text := "LEFT STICK  CHOOSE     A  DROP IN" if using_pad else "A D  CHOOSE     ENTER  DROP IN     ESC  QUIT"
+	var text := "LEFT STICK  CHOOSE     A  DROP IN" if using_pad else "A D  CHOOSE     ENTER  DROP IN"
+	if not using_pad and not OS.has_feature("web"):
+		text += "     ESC  QUIT"
+	if DisplayServer.is_touchscreen_available() and OS.has_feature("web"):
+		text = "TAP WHERE TO RIDE"
 	var w := _spaced.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	draw_string(_spaced, Vector2(size.x - w - 60, 84), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(BONE, 0.85))

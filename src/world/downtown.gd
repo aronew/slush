@@ -308,6 +308,17 @@ static func piled(x: float, d: float) -> float:
 	return h
 
 
+## Whether any ramp or landing crosses the street this far down.
+static func _has_ramp(d: float) -> bool:
+	for k: Array in KICKERS:
+		if d <= k[1] and d > (k[1] as float) - (k[2] as float):
+			return true
+	for l: Array in LANDINGS:
+		if d > (l[1] as float) - (l[6] as float) and d < l[3]:
+			return true
+	return false
+
+
 ## Ploughed snow along the kerb, with gaps to get through near the crossings.
 static func _ridge(d: float, side: int) -> float:
 	if d < FIRST or d > block_start(STEEP.size()) - CROSSING:
@@ -456,10 +467,24 @@ static func _ground_arrays(job: Dictionary) -> Array:
 	normals.resize(w * n)
 	var fresh := PackedColorArray()
 	fresh.resize(w * n)
+	fresh.fill(Color(0.0, 0.0, 0.0))
+	# The same sums as height(), with whatever a whole row shares done once.
+	var paved: Array[float] = []
+	for x in xs:
+		paved.append(PAVEMENT * smoothstep(KERB - 0.15, KERB + 0.35, absf(x)))
 	for r in n:
+		var d := ds[r]
+		var middle := profile(d)
+		var kept := 1.0 - crossing(d)
+		var ramps := _has_ramp(d)
 		for c in w:
-			points[r * w + c] = Vector3(xs[c], height(xs[c], ds[r]), -ds[r])
-			fresh[r * w + c] = Color(clampf(piled(xs[c], ds[r]) * 4.0, 0.0, 1.0), 0.0, 0.0)
+			var x := xs[c]
+			var off := absf(x)
+			var heap := 0.0
+			if ramps or off > 18.0 or (off > KERB - 1.6 and off < KERB + 1.2):
+				heap = piled(x, d)
+				fresh[r * w + c] = Color(clampf(heap * 4.0, 0.0, 1.0), 0.0, 0.0)
+			points[r * w + c] = Vector3(x, middle + paved[c] * kept + heap, -d)
 	for r in n:
 		# Never average across a lip, or it would look soft.
 		var r0 := r - 1 if r > 0 and ds[r] - ds[r - 1] > 0.04 else r
