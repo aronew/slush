@@ -127,7 +127,8 @@ func _update_spray(t: Transform3D, down: bool) -> void:
 	var bite := clampf(absf(board.side_force) / 14.0, 0.0, 1.3)
 	var amount := pace * pow(bite, 1.1) * 1.15 + (0.05 * pace)
 	if board.mode == BoardBody.Mode.BAIL:
-		amount = pace * 0.9
+		amount = pace * 1.2
+		bite = 1.0
 	_spray.emitting = down and amount > 0.02
 	_spray.amount_ratio = clampf(amount, 0.0, 1.0)
 	if not _spray.emitting:

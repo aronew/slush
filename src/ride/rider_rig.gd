@@ -32,6 +32,8 @@ var _tilt := Spring.new(Vector3.ZERO, 260.0, 0.75)
 var _look := Vector3.FORWARD
 var _since_pop := 10.0
 var _pop_side := 1.0
+var _tumble := 0.0
+var _tumble_axis := Vector3.RIGHT
 
 
 func _ready() -> void:
@@ -42,6 +44,7 @@ func _ready() -> void:
 	board.landed.connect(_on_landed)
 	board.popped.connect(_on_popped)
 	board.teleported.connect(_on_teleported)
+	board.bailed.connect(_on_bailed)
 	board.grind_started.connect(func(_c: Rail.Contact) -> void: _hips.velocity.y -= 1.6)
 
 
@@ -62,6 +65,8 @@ func board_transform() -> Transform3D:
 func pose(dt: float) -> void:
 	_since_pop += dt
 	var base := board.drawn_transform()
+	if board.mode == BoardBody.Mode.BAIL:
+		base = _tumbled(base, dt)
 	var ahead := -base.basis.z
 	var right := base.basis.x
 	var up := base.basis.y
@@ -232,6 +237,19 @@ func pose(dt: float) -> void:
 	_limb("rear_arm", rear_shoulder, rear_hand, UPPER_ARM, FOREARM, elbow_out - shoulders * 0.5)
 
 
+## Roll the whole rider over the snow, ending the right way up.
+func _tumbled(base: Transform3D, dt: float) -> Transform3D:
+	var pace := board.speed()
+	if pace > 5.0:
+		_tumble += minf(pace * 0.62, 10.0) * dt
+	else:
+		_tumble = lerpf(_tumble, ceilf(_tumble / TAU - 0.05) * TAU, 1.0 - exp(-6.0 * dt))
+	var up := base.basis.y
+	var middle := base.origin + up * lerpf(0.42, 0.80, absf(sin(_tumble)))
+	var turned := Basis(_tumble_axis, -_tumble) * base.basis
+	return Transform3D(turned, middle - turned.y * 0.42)
+
+
 # --- Grabs ------------------------------------------------------------------
 
 func _front_hand_grabs() -> bool:
@@ -291,6 +309,15 @@ func _on_landed(report: BoardBody.Landing) -> void:
 	_spine.velocity += Vector3(1.0 if not board.goofy else -1.0, 0.0, 0.0) * report.impact * 0.25
 	_hand_front.velocity.y -= report.impact * 0.35
 	_hand_rear.velocity.y -= report.impact * 0.35
+
+
+func _on_bailed(_reason: String) -> void:
+	_tumble = 0.0
+	var going := Vector3(board.velocity.x, 0.0, board.velocity.z)
+	if going.length() < 0.5:
+		going = board.travel()
+	# Mostly head over heels, with some sideways roll.
+	_tumble_axis = going.normalized().cross(Vector3.UP).rotated(Vector3.UP, 0.5).normalized()
 
 
 func _on_teleported() -> void:

@@ -191,6 +191,8 @@ func bail(reason: String) -> void:
 		return
 	mode = Mode.BAIL
 	bail_time = 0.0
+	side_force = 0.0
+	snow_force = Vector3.ZERO
 	rail = null
 	stick.cancel()
 	bailed.emit(reason)
@@ -747,10 +749,10 @@ func _bail_tick(dt: float) -> void:
 		velocity = velocity.slide(n)
 		if into < -3.0:
 			velocity += n * -into * 0.25
-		velocity = velocity.move_toward(Vector3.ZERO, 7.5 * dt)
+		velocity = velocity.move_toward(Vector3.ZERO, 11.0 * dt)
 		ground_normal = n
 		facing = _aligned(facing, facing.y.slerp(n, 1.0 - exp(-4.0 * dt)))
-	var spin := clampf(velocity.length() * 0.5, 0.0, 6.0)
+	var spin := clampf(velocity.length() * 0.12, 0.0, 1.6)
 	facing = facing.rotated(facing.y, spin * dt)
 
 
@@ -760,7 +762,7 @@ func stand_up() -> void:
 	if down.length() < 0.03:
 		down = travel()
 	var b := Basis.looking_at(down.normalized(), ground_normal)
-	place(Transform3D(b, global_position), down.normalized() * 2.5)
+	place(Transform3D(b, global_position), down.normalized() * clampf(speed(), 2.5, 9.0))
 
 
 func _hit_obstacles() -> void:

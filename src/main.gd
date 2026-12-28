@@ -5,7 +5,7 @@ extends Node3D
 ##
 ## Run with "-- --demo" to watch it ride itself.
 
-const GET_UP_AFTER := 2.4
+const GET_UP_AFTER := 2.8
 
 @onready var slope: TestSlope = $TestSlope
 @onready var board: BoardBody = $Board

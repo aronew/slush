@@ -15,7 +15,9 @@ void vertex() {
 void fragment() {
 	float d = length(UV - 0.5) * 2.0;
 	ALBEDO = vec3(0.95, 0.96, 1.0);
-	ALPHA = COLOR.a * (1.0 - smoothstep(0.25, 1.0, d));
+	// Fade flakes that drift into the lens.
+	float near = smoothstep(0.5, 1.7, -VERTEX.z);
+	ALPHA = COLOR.a * (1.0 - smoothstep(0.25, 1.0, d)) * near;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	BACKLIGHT = vec3(0.75, 0.62, 0.52);
