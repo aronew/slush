@@ -102,7 +102,7 @@ func _on_lost(reason: String) -> void:
 
 
 func _draw() -> void:
-	_draw_shade(0.0, 150.0, 0.24, 0.0)
+	_draw_shade(0.0, 170.0, 0.42, 0.0)
 	_draw_shade(size.y - 230.0, 230.0, 0.0, 0.30)
 	_draw_logo()
 	_draw_place()
@@ -136,8 +136,8 @@ func _draw_logo() -> void:
 
 ## Text with a soft drop shadow, for anything that sits straight on the picture.
 func _label(font: Font, at: Vector2, text: String, font_size: int, colour: Color) -> void:
-	draw_string_outline(font, at + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 8,
-			Color(0.05, 0.055, 0.07, 0.22 * colour.a))
+	draw_string_outline(font, at + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 10,
+			Color(0.05, 0.055, 0.07, 0.42 * colour.a))
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
 
 

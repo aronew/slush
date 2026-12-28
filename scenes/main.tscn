@@ -11,54 +11,25 @@
 [ext_resource type="Script" path="res://src/ride/player_input.gd" id="input"]
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="hud"]
 [ext_resource type="Script" path="res://src/ui/tuning_panel.gd" id="panel"]
+[ext_resource type="Script" path="res://src/ui/mini_map.gd" id="map"]
 [ext_resource type="Resource" path="res://tuning/ride_tuning.tres" id="tuning"]
-[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="sky_shader"]
-
-[sub_resource type="ShaderMaterial" id="sky_material"]
-shader = ExtResource("sky_shader")
-
-[sub_resource type="Sky" id="sky"]
-sky_material = SubResource("sky_material")
-
-[sub_resource type="Environment" id="environment"]
-background_mode = 2
-sky = SubResource("sky")
-ambient_light_source = 3
-ambient_light_color = Color(0.45, 0.6, 0.95, 1)
-ambient_light_sky_contribution = 0.35
-ambient_light_energy = 0.85
-tonemap_mode = 4
-tonemap_exposure = 1.05
-ssao_enabled = true
-ssao_radius = 1.4
-ssao_intensity = 2.2
-glow_enabled = true
-glow_intensity = 0.5
-glow_bloom = 0.04
-glow_hdr_threshold = 1.1
-fog_enabled = true
-fog_light_color = Color(0.72, 0.62, 0.68, 1)
-fog_sun_scatter = 0.18
-fog_density = 0.0013
-fog_sky_affect = 0.0
-adjustment_enabled = true
-adjustment_contrast = 1.08
-adjustment_saturation = 1.08
+[ext_resource type="Environment" path="res://art/look/dusk.tres" id="dusk"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("main")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
-environment = SubResource("environment")
+environment = ExtResource("dusk")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-13, 150, 0)
-light_color = Color(1, 0.79, 0.62, 1)
-light_energy = 2.6
-light_angular_distance = 0.6
+rotation_degrees = Vector3(-10, 162.2, 0)
+light_color = Color(1, 0.68, 0.47, 1)
+light_energy = 1.0
+light_angular_distance = 0.9
 shadow_enabled = true
 shadow_bias = 0.04
 shadow_normal_bias = 1.2
+shadow_blur = 1.4
 directional_shadow_max_distance = 130.0
 directional_shadow_split_1 = 0.06
 directional_shadow_split_2 = 0.18
@@ -68,7 +39,7 @@ directional_shadow_blend_splits = true
 [node name="RiderFill" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-28, 18, 0)
 light_color = Color(0.86, 0.9, 1, 1)
-light_energy = 0.55
+light_energy = 0.42
 light_specular = 0.2
 light_cull_mask = 2
 sky_mode = 1
@@ -87,6 +58,7 @@ board = NodePath("../Board")
 [node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("board")]
 current = true
 script = ExtResource("camera")
+view_distance = 16000.0
 board = NodePath("../Board")
 
 [node name="SnowFx" type="Node3D" parent="." node_paths=PackedStringArray("board")]
@@ -108,11 +80,16 @@ board = NodePath("../Board")
 
 [node name="Ui" type="CanvasLayer" parent="."]
 
-[node name="Hud" type="Control" parent="Ui" node_paths=PackedStringArray("board", "tricks", "input")]
+[node name="MiniMap" type="Control" parent="Ui" node_paths=PackedStringArray("board")]
+script = ExtResource("map")
+board = NodePath("../../Board")
+
+[node name="Hud" type="Control" parent="Ui" node_paths=PackedStringArray("board", "tricks", "input", "map")]
 script = ExtResource("hud")
 board = NodePath("../../Board")
 tricks = NodePath("../../Tricks")
 input = NodePath("../../PlayerInput")
+map = NodePath("../MiniMap")
 
 [node name="TuningPanel" type="PanelContainer" parent="Ui" node_paths=PackedStringArray("board")]
 script = ExtResource("panel")

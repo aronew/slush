@@ -291,7 +291,7 @@ def person(x, y, z, yaw, coat, pose, seed=0, size=1.0, board=False, legs="trouse
 walk = [{"stride": 0.8}, {"stride": -0.7}, {"stride": 0.25}, {"stride": 0.0}]
 who = [  # mockup x, distance, heading, coat, pose, board
     (1140, 27.5, 0.25, "coat_black", {"stride": 0.45, "carry": -1}, True),
-    (1240, 26.0, -0.5, "coat_black", {"stride": -0.5, "carry": 1}, True),
+    (1215, 30.0, -0.5, "coat_black", {"stride": -0.5, "carry": 1}, True),
     (1203, 42.0, 0.4, "coat_red", {"stride": 0.5}, False),
     (913, 50.0, 0.2, "coat_black", {"stride": 0.5}, False),
     (1003, 49.0, 2.6, "coat_slate", {"stride": 0.2}, False),

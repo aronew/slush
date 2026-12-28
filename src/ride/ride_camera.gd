@@ -3,6 +3,7 @@ extends Camera3D
 ## Low and close behind the rider, the way skate games film it.
 
 @export var board: BoardBody
+@export var view_distance := 1600.0
 
 const TOP_SPEED := 26.0
 
@@ -22,7 +23,7 @@ var _ray := PhysicsRayQueryParameters3D.new()
 
 func _ready() -> void:
 	near = 0.05
-	far = 1600.0
+	far = view_distance
 	_noise.frequency = 1.0
 	_ray.collision_mask = BoardBody.SNOW_LAYER
 	board.teleported.connect(snap)

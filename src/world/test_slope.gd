@@ -1,6 +1,6 @@
 @tool
 class_name TestSlope
-extends Node3D
+extends Spot
 ## The grey-box run: open carving, one jump, one rail, then a runout.
 ##
 ## The whole mountain is one height function, so shapes can be changed by
@@ -45,6 +45,39 @@ func _ready() -> void:
 
 func start_transform() -> Transform3D:
 	return Transform3D(Basis.IDENTITY, Vector3(0.0, height(0.0, 2.0), -2.0))
+
+
+func is_outside(at: Vector3) -> bool:
+	return absf(at.x) > HALF_WIDTH - 1.0 or -at.z > END - 3.0 or at.z > 26.0
+
+
+func title() -> String:
+	return "BACKCOUNTRY"
+
+
+func fill_map(map: MiniMap) -> void:
+	map.reach = 95.0
+	var line := PackedVector2Array()
+	var side := -1.0
+	line.append(Vector2.ZERO)
+	for i in 6:
+		line.append(Vector2(side * 9.0, -52.0 - i * 27.0))
+		side = -side
+	for d: float in [LIP, RAIL_START, RAIL_START + RAIL_LENGTH, 440.0, END]:
+		line.append(Vector2(0.0, -d))
+	map.route = line
+	var woods := Color(0.20, 0.205, 0.21)
+	var deep := Color(0.27, 0.275, 0.28)
+	for s: float in [-1.0, 1.0]:
+		for layer: Array in [[woods, RIDEABLE + 5.0], [deep, RIDEABLE + 18.0]]:
+			var edge := PackedVector2Array()
+			var d := -120.0
+			while d <= END + 120.0:
+				edge.append(Vector2(s * ((layer[1] as float) + 5.0 * sin(d * 0.031 + s) + 3.0 * sin(d * 0.083)), -d))
+				d += 12.0
+			edge.append(Vector2(s * 260.0, -END - 120.0))
+			edge.append(Vector2(s * 260.0, 120.0))
+			map.patches.append([layer[0], edge])
 
 
 # --- Shape ------------------------------------------------------------------
@@ -116,6 +149,7 @@ func build() -> void:
 	_build_markers()
 	_build_trees()
 	_build_lumps()
+	_build_country()
 
 
 func _build_snow() -> void:
@@ -187,9 +221,7 @@ func _build_snow() -> void:
 	var snow := MeshInstance3D.new()
 	snow.name = "Snow"
 	snow.mesh = mesh
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://shaders/snow.gdshader")
-	snow.material_override = material
+	snow.material_override = LookKit.material("snow_ground")
 	add_child(snow)
 
 	var body := StaticBody3D.new()
@@ -205,7 +237,7 @@ func _build_snow() -> void:
 func _build_rail() -> void:
 	rail = Rail.new()
 	rail.name = "DownRail"
-	rail.material = _flat(Color(0.34, 0.33, 0.33), 0.32, 0.85)
+	rail.material = LookKit.material("steel_plain")
 	var line := PackedVector3Array()
 	for i in 6:
 		var d := RAIL_START + RAIL_LENGTH * i / 5.0
@@ -266,13 +298,84 @@ func _build_trees() -> void:
 		var at := Vector3(x, height(x, d) - 0.15, -d)
 		var tall := rng.randf_range(0.75, 1.5)
 		var turn := Basis(Vector3.UP, rng.randf() * TAU)
-		spots.append(Transform3D(turn.scaled(Vector3(tall * 0.9, tall, tall * 0.9)), at))
+		spots.append(Transform3D(turn.scaled(Vector3.ONE * tall * 8.2), at - Vector3.UP * 0.3))
 		if out < RIDEABLE + 16.0:
 			var block := CollisionShape3D.new()
 			block.shape = trunk
 			block.position = at + Vector3.UP * 2.0
 			blockers.add_child(block)
-	_scatter("Trees", _tree_mesh(), spots, null)
+	_plant(spots)
+
+
+## Firs in bands down the hill, so the ones out of view are not drawn.
+func _plant(spots: Array[Transform3D]) -> void:
+	var bands := {}
+	for t in spots:
+		var band := int(floorf(-t.origin.z / 70.0))
+		if not bands.has(band):
+			bands[band] = [] as Array[Transform3D]
+		(bands[band] as Array[Transform3D]).append(t)
+	for band: int in bands:
+		var picks := PackedInt32Array()
+		for i in (bands[band] as Array).size():
+			picks.append((i * 7 + band) % 4)
+		var stand := Scenery.firs(bands[band], picks, 4)
+		stand.name = "Trees%d" % band
+		add_child(stand)
+
+
+## The hillside either side of the run, its forest, and the peaks across the valley.
+func _build_country() -> void:
+	var valley := Vector3(0.0, height(0.0, END - 20.0) - 6.0, -END + 40.0)
+	Scenery.add_mountains(self, valley)
+	Scenery.add_forest(self, valley)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var bumps := FastNoiseLite.new()
+	bumps.seed = 5
+	bumps.frequency = 0.008
+	var ground := func(out: float, side: float, d: float) -> float:
+		var away := maxf(out - HALF_WIDTH + 1.0, 0.0)
+		var rise := away * 0.20 * exp(-away / 260.0) + bumps.get_noise_2d(out * side, d) * minf(away * 0.10, 9.0)
+		return height(side * (HALF_WIDTH - 1.0), clampf(d, -28.0, END)) + rise - 0.25
+	var spots: Array[Transform3D] = []
+	for side: float in [-1.0, 1.0]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var outs: Array[float] = []
+		var reach := 0.0
+		while reach < 420.0:
+			outs.append(HALF_WIDTH - 1.0 + reach)
+			reach += 4.0 + reach * 0.12
+		var rows := 0
+		var d := -90.0
+		while d < END + 60.0:
+			for out in outs:
+				st.set_uv(Vector2(out, d))
+				st.add_vertex(Vector3(side * out, ground.call(out, side, d), -d))
+			rows += 1
+			d += 8.0
+		var w := outs.size()
+		for r in rows - 1:
+			for c in w - 1:
+				var a := r * w + c
+				var order: Array = [a, a + w, a + 1, a + 1, a + w, a + w + 1] if side > 0.0 \
+						else [a, a + 1, a + w, a + 1, a + w + 1, a + w]
+				for i: int in order:
+					st.add_index(i)
+		st.generate_normals()
+		var flank := MeshInstance3D.new()
+		flank.name = "Flank"
+		flank.mesh = st.commit()
+		flank.material_override = LookKit.material("snow_ground")
+		add_child(flank)
+		for i in 1500:
+			var out := HALF_WIDTH + pow(rng.randf(), 1.4) * 330.0
+			var at_d := rng.randf_range(-80.0, END + 40.0)
+			var tall := rng.randf_range(7.0, 14.0)
+			spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * tall),
+					Vector3(side * out, (ground.call(out, side, at_d) as float) - 0.4, -at_d)))
+	_plant(spots)
 
 
 ## Little clumps of snow. Without something rushing past, speed cannot be felt.
@@ -294,7 +397,7 @@ func _build_lumps() -> void:
 	lump.height = 2.0
 	lump.radial_segments = 7
 	lump.rings = 4
-	_scatter("Lumps", lump, spots, _flat(Color(0.86, 0.88, 0.93), 0.95), false)
+	_scatter("Lumps", lump, spots, _flat(Color(0.88, 0.85, 0.87), 0.95), false)
 
 
 func _scatter(label: String, mesh: Mesh, spots: Array[Transform3D], material: Material,
@@ -322,43 +425,6 @@ func _scatter(label: String, mesh: Mesh, spots: Array[Transform3D], material: Ma
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.visibility_range_end = 110.0
 		add_child(node)
-
-
-func _tree_mesh() -> ArrayMesh:
-	var mesh := ArrayMesh.new()
-	var needles := SurfaceTool.new()
-	needles.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tiers := 6
-	for i in tiers:
-		var t := float(i) / tiers
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.02
-		cone.bottom_radius = lerpf(1.35, 0.35, t)
-		cone.height = 1.9
-		cone.radial_segments = 9
-		cone.rings = 0
-		cone.cap_top = false
-		needles.append_from(cone, 0, Transform3D(Basis.IDENTITY, Vector3.UP * (1.9 + i * 0.95)))
-	needles.generate_normals()
-	needles.commit(mesh)
-	mesh.surface_set_material(0, _tree_material())
-	var wood := CylinderMesh.new()
-	wood.top_radius = 0.12
-	wood.bottom_radius = 0.18
-	wood.height = 1.6
-	wood.radial_segments = 7
-	var bark := SurfaceTool.new()
-	bark.begin(Mesh.PRIMITIVE_TRIANGLES)
-	bark.append_from(wood, 0, Transform3D(Basis.IDENTITY, Vector3.UP * 0.6))
-	bark.commit(mesh)
-	mesh.surface_set_material(1, _flat(Color(0.16, 0.12, 0.10), 0.9))
-	return mesh
-
-
-func _tree_material() -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/tree.gdshader")
-	return m
 
 
 static func _flat(colour: Color, roughness: float, metallic := 0.0) -> StandardMaterial3D:

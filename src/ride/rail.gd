@@ -15,6 +15,8 @@ const GROUP := &"rails"
 @export var post_spacing := 3.2
 @export var post_length := 1.2
 @export var material: Material
+## Off when a model already shows the rail and this only makes it grindable.
+@export var drawn := true
 
 var length := 0.0
 var _curve := Curve3D.new()
@@ -46,6 +48,8 @@ func rebuild() -> void:
 		return
 	for i in points.size() - 1:
 		_add_bar(points[i], points[i + 1])
+	if not drawn:
+		return
 	var posts := maxi(2, int(length / post_spacing) + 1)
 	for i in posts:
 		var inset := 0.35
@@ -76,16 +80,17 @@ func closest(world_point: Vector3) -> Contact:
 func _add_bar(a: Vector3, b: Vector3) -> void:
 	var span := b - a
 	var frame := Transform3D(Basis.looking_at(span.normalized(), Vector3.UP), (a + b) * 0.5)
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = bar_radius
-	mesh.bottom_radius = bar_radius
-	mesh.height = span.length() + bar_radius
-	mesh.radial_segments = 16
-	var bar := MeshInstance3D.new()
-	bar.mesh = mesh
-	bar.material_override = material
-	bar.transform = frame * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.DOWN * bar_radius)
-	add_child(bar)
+	if drawn:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = bar_radius
+		mesh.bottom_radius = bar_radius
+		mesh.height = span.length() + bar_radius
+		mesh.radial_segments = 16
+		var bar := MeshInstance3D.new()
+		bar.mesh = mesh
+		bar.material_override = material
+		bar.transform = frame * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.DOWN * bar_radius)
+		add_child(bar)
 
 	# Riding into the side of the rail should hurt, so it blocks the body.
 	var body := StaticBody3D.new()

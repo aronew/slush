@@ -390,8 +390,8 @@ func _bone_basis(along: Vector3, out: Vector3) -> Basis:
 # --- Shapes -----------------------------------------------------------------
 
 func _build() -> void:
-	var jacket := _cloth(Color(0.80, 0.27, 0.12))
-	var jacket_dark := _cloth(Color(0.62, 0.20, 0.09))
+	var jacket := _cloth(Color(0.62, 0.245, 0.125))
+	var jacket_dark := _cloth(Color(0.47, 0.18, 0.09))
 	var pants := _cloth(Color(0.060, 0.062, 0.070))
 	var black := _cloth(Color(0.035, 0.036, 0.040))
 	var boot := _cloth(Color(0.10, 0.10, 0.11), 0.6)

@@ -6,6 +6,7 @@ signal marker_set_pressed
 signal marker_return_pressed
 signal restart_pressed
 signal preset_pressed(step: int)
+signal leave_pressed
 
 const DEAD_ZONE := 0.16
 
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_add_action(&"restart", [KEY_BACKSPACE], -1, 0.0, JOY_BUTTON_BACK)
 	_add_action(&"preset_next", [KEY_P], -1, 0.0, JOY_BUTTON_DPAD_RIGHT)
 	_add_action(&"preset_back", [], -1, 0.0, JOY_BUTTON_DPAD_LEFT)
+	_add_action(&"leave", [KEY_ESCAPE], -1, 0.0, JOY_BUTTON_START)
 	board.landed.connect(_on_landed)
 	board.grind_started.connect(func(_c: Rail.Contact) -> void: _rumble(0.5, 0.3, 0.12))
 	board.bailed.connect(func(_r: String) -> void: _rumble(0.7, 1.0, 0.35))
@@ -63,6 +65,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		preset_pressed.emit(1)
 	elif event.is_action_pressed(&"preset_back"):
 		preset_pressed.emit(-1)
+	elif event.is_action_pressed(&"leave"):
+		leave_pressed.emit()
 
 
 ## Called once per physics tick, just before the board moves.

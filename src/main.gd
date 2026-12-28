@@ -1,19 +1,23 @@
 class_name RideMain
 extends Node3D
-## Ties the prototype together: ticks the board, keeps the session marker, and
-## stands the rider back up.
+## Ties a ride together, on the mountain or in the village: ticks the board, keeps
+## the session marker, and stands the rider back up.
 ##
 ## Run with "-- --demo" to watch it ride itself.
 
 const GET_UP_AFTER := 2.8
+const START_SCREEN := "res://scenes/start.tscn"
 
-@onready var slope: TestSlope = $TestSlope
+## The mountain run, when that is what is being ridden.
+@onready var slope: TestSlope = get_node_or_null("TestSlope")
+@onready var spot: Spot = $TestSlope if slope else $Northline
 @onready var board: BoardBody = $Board
 @onready var rig: RiderRig = $Rig
 @onready var tricks: TrickTracker = $Tricks
 @onready var input: PlayerInput = $PlayerInput
 @onready var hud: Hud = $Ui/Hud
 @onready var panel: TuningPanel = $Ui/TuningPanel
+@onready var map: MiniMap = $Ui/MiniMap
 
 var demo: DemoRider
 var _marker := Transform3D.IDENTITY
@@ -30,7 +34,10 @@ func _ready() -> void:
 	input.marker_return_pressed.connect(return_to_marker)
 	input.restart_pressed.connect(restart)
 	input.preset_pressed.connect(panel.step_preset)
+	input.leave_pressed.connect(leave)
 	panel.noted.connect(hud.note)
+	hud.place = spot.title()
+	spot.fill_map(map)
 	restart()
 	if "--demo" in OS.get_cmdline_user_args():
 		start_demo()
@@ -47,9 +54,7 @@ func _physics_process(dt: float) -> void:
 		var stopped := board.speed() < 0.8 and board.bail_time > 0.9
 		if board.bail_time > GET_UP_AFTER or stopped or (asked and board.bail_time > 0.5):
 			board.stand_up()
-	var out_of_bounds := absf(board.global_position.x) > TestSlope.HALF_WIDTH - 1.0 \
-			or -board.global_position.z > TestSlope.END - 3.0 or board.global_position.z > 26.0
-	if out_of_bounds:
+	if spot.is_outside(board.global_position):
 		restart()
 
 
@@ -67,7 +72,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			hud.note("GOOFY" if board.goofy else "REGULAR")
 
 
+## Back to choosing where to ride.
+func leave() -> void:
+	get_tree().change_scene_to_file(START_SCREEN)
+
+
 func start_demo() -> void:
+	if not slope:
+		return
 	demo = DemoRider.new(board, slope)
 	input.enabled = false
 	hud.show_controls = false
@@ -75,8 +87,8 @@ func start_demo() -> void:
 
 ## Back to the top, with the marker there too.
 func restart() -> void:
-	board.place(slope.start_transform())
-	_marker = slope.start_transform()
+	board.place(spot.start_transform())
+	_marker = spot.start_transform()
 	_marker_velocity = Vector3.ZERO
 
 

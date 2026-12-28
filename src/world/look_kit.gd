@@ -36,8 +36,10 @@ static func _make(title: String) -> Material:
 		"steel":
 			return _surface("metal", {"tint": Color(0.62, 0.60, 0.63), "saturation": 0.0, "contrast": 2.2, "metres": 0.42,
 					"metal": 0.55, "rough_low": 0.16, "rough_high": 0.75, "stains": 0.6, "dusting": 0.45, "normal_depth": 1.0})
+		"steel_plain":
+			return _plain(Color(0.30, 0.29, 0.30), 0.38, 0.6)
 		"timber":
-			return _surface("timber", {"tint": Color(3.9, 3.6, 3.55), "saturation": 0.30, "contrast": 1.2, "metres": 2.0,
+			return _surface("timber", {"tint": Color(1.15, 1.06, 1.04), "saturation": 0.25, "contrast": 0.9, "metres": 2.0,
 					"stains": 0.4, "dusting": 0.3})
 		"snow", "snow_ground":
 			var m := ShaderMaterial.new()
@@ -52,9 +54,11 @@ static func _make(title: String) -> Material:
 			glass.set_shader_parameter("noise_map", load(TEXTURES + "noise.png"))
 			return glass
 		"jacket":
-			return _fabric(Color(0.66, 0.235, 0.095), Color(0.30, 0.085, 0.035), 0.66, 0.17)
+			return _fabric(Color(0.61, 0.262, 0.145), Color(0.28, 0.10, 0.05), 0.66, 0.17)
 		"trousers_near":
-			return _fabric(Color(0.155, 0.150, 0.156), Color(0.055, 0.054, 0.060), 0.70, 0.17)
+			var baggy := _fabric(Color(0.155, 0.150, 0.156), Color(0.075, 0.074, 0.080), 0.70, 0.17)
+			baggy.set_shader_parameter("crease", 0.45)
+			return baggy
 		"boot", "sole":
 			return _plain(Color(0.060, 0.060, 0.064), 0.55)
 		"binding":

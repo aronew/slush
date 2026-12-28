@@ -2,8 +2,11 @@
 
 A snowboard game with the weight of a skate game. Built in Godot 4.8.
 
-This is step one: a grey-box slope for getting the ride to feel right before
-any real art goes in. One slope to carve, one jump, one rail.
+Pick where to ride when it starts:
+
+- **Urban**, Northline village: a short hill, a ramp onto the stair rail, the
+  stairs themselves, a concrete ledge, and a warm-up rail on the hill.
+- **Mountain**, Backcountry: a long open slope to carve, one big jump, one long rail.
 
 ## Play it
 
@@ -27,6 +30,7 @@ any real art goes in. One slope to carve, one jump, one rail.
 | Set the marker, go back to it | D-pad up, D-pad down | T, R |
 | Next feel, previous feel | D-pad right, D-pad left | P |
 | Back to the top | Back / View | Backspace |
+| Back to the start screen | Start / Menu | Esc |
 
 Tab opens the tuning sliders, H shows the controls, G swaps regular and goofy.
 
@@ -62,15 +66,20 @@ Good ones to start with:
 ## Watch it ride itself
 
 ```bash
-godot --path . -- --demo
+godot --path . res://scenes/main.tscn -- --demo
 ```
 
 ## Tests
 
-These ride the real board down the real slope with scripted sticks.
+These ride the real board with scripted sticks: the first on the mountain, the
+second in the village and through the start screen.
 
 ```bash
 godot --headless --path . --script res://tests/test_ride.gd
+```
+
+```bash
+godot --headless --path . --script res://tests/test_places.gd
 ```
 
 Run `godot --headless --path . --import` once first on a fresh clone. The tests
@@ -86,8 +95,45 @@ use the default tuning, not your saved sliders.
 | `src/ride/rider_rig.gd` | The stand-in rider, posed by the physics |
 | `src/ride/ride_camera.gd` | The camera |
 | `src/ride/trick_tracker.gd` | Trick names and style points |
-| `src/world/test_slope.gd` | The slope, jump and rail, as one height function |
+| `src/ui/start_screen.gd` | Urban or Mountain |
+| `src/world/spot.gd` | What every place to ride has to answer |
+| `src/world/northline.gd` | The village: run-in, ramp, rails, walls |
+| `src/world/test_slope.gd` | The mountain: slope, jump and rail, as one height function |
+| `src/world/look_kit.gd` | Every material, by name |
+| `src/world/hero_shot.gd` | The mockup's top picture, posed |
+| `art/look/dusk.tres` | The light and sky both places share |
+| `tools/look/` | Blender scripts that build the models |
 | `tools/make_audio.py` | Makes the stand-in sounds |
 
-The rider, trees and sounds are placeholders. Fonts are Barlow Condensed, under
-the Open Font License in `fonts/OFL.txt`.
+## Rebuild the models
+
+The models in `art/models` come from Python scripts that drive Blender. You only
+need this to change them. Use a Python environment with `bpy`, `numpy`, `scipy`,
+`scikit-image`, `trimesh`, `pillow` and `fonttools`.
+
+```bash
+python tools/look/make_set.py .
+```
+
+```bash
+python tools/look/make_village.py .
+```
+
+```bash
+python tools/look/make_rider.py .
+```
+
+`make_paint.py` makes the sign, tag, banner and board graphic. `make_terrain.py` and
+`make_tree_cards.py` also need their source data, which is too big to keep here: the
+elevation tiles and the fir model listed in `art/CREDITS.md`.
+
+The model scripts also save `.blend` files in `art/blender`, to open and edit by hand.
+
+## Before you export a build
+
+Add `*.f32` to the export preset's non-resource include filter, or the far forest
+will be missing.
+
+The rider you play as and the sounds are still placeholders. The detailed rider in
+the Urban picture is a posed model, not yet animated. Art sources are listed in
+`art/CREDITS.md`.

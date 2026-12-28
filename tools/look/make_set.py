@@ -56,6 +56,9 @@ for i in range(5):
             stone.tube("dark", [c - [0.02, 0, 0], c + [0.002, 0, 0]], 0.017, 10)
     y += 2.24
 TALL_END = y            # 7.0
+# Behind the camera the wall turns the corner and closes off the run-in.
+for x0 in np.arange(-36.88, -2.8, 2.86):
+    stone.box("concrete_wall", (x0 + 0.008, -4.7, -1.2), (min(x0 + 2.852, W - 0.008), -4.2, 3.34))
 low_top = [(y0, 2.50 - 0.05 * i) for i, y0 in enumerate(np.linspace(TALL_END, TALL_END + 5.6, 4)[:-1])]
 for y0, top in low_top:
     stone.box("concrete_wall", (W - 0.42, y0 + 0.008, -1.4), (W + 0.02, y0 + 5.6 / 3 - 0.008, top))
@@ -146,6 +149,7 @@ objs += steel.finish()
 
 # --- Snow on everything.
 snow = Build("snow")
+snow.snow_cap([[-36.8, -4.45, 3.34], [W + 0.02, -4.45, 3.34]], 0.62, 0.20, 5)
 snow.snow_cap([[W - 0.25, -4.2, 3.34], [W - 0.25, TALL_END, 3.34]], 0.62, 0.21, 1)
 for i, (y0, t) in enumerate(low_top):
     snow.snow_cap([[W - 0.2, y0, t], [W - 0.2, y0 + 5.6 / 3, t]], 0.54, 0.19, 2 + i)
@@ -180,11 +184,11 @@ drift += 0.62 * np.exp(-np.clip(edge_x - X, 0, 9) / 0.42) * (Y < 12.3) * (Y > 5)
 thick += 0.72 * drift * (1 + 0.16 * noise(X, Y, 1.6, 24) + 0.07 * lumps)
 stairs = S + thick
 # The plaza: lumpy, trodden, with soft wheel and boot lines.
-flat = 0.07 + 0.05 * noise(X, Y, 2.4, 14) + 0.030 * noise(X, Y, 0.55, 15) + 0.016 * noise(X, Y, 0.2, 16)
+flat = 0.07 + 0.024 * noise(X, Y, 2.4, 14) + 0.018 * noise(X, Y, 0.55, 15) + 0.012 * noise(X, Y, 0.2, 16)
 for k, (x0, bendy) in enumerate([(2.5, 5.0), (4.5, -3.0), (8.5, 4.0), (14, -7), (-1.0, 3.0), (20, 5)]):
     line = x0 + bendy * np.sin(Y / 21 + k) + 0.25 * noise(Y, Y * 0 + k * 9, 3.0, 17)
-    flat -= (0.075 + 0.035 * noise(X, Y, 0.4, 18)) * np.exp(-((X - line) / 0.55) ** 2)
-    flat += 0.040 * np.exp(-((np.abs(X - line) - 0.95) / 0.28) ** 2) * (1 + 0.5 * noise(X, Y, 0.5, 19))
+    flat -= (0.038 + 0.018 * noise(X, Y, 0.4, 18)) * np.exp(-((X - line) / 0.55) ** 2)
+    flat += 0.024 * np.exp(-((np.abs(X - line) - 0.95) / 0.28) ** 2) * (1 + 0.5 * noise(X, Y, 0.5, 19))
 flat += 0.25 * smooth(40, 95, Y) * 0
 Z = np.where(Y < 17.0, stairs, flat)
 mix = smooth(16.4, 17.6, Y)
@@ -192,6 +196,7 @@ Z = np.where((Y > 16.4) & (Y < 17.6), stairs * (1 - mix) + flat * mix, Z)
 # Banks behind the walls.
 bank_l = 2.52 + 0.30 * (W - 0.4 - X) + 0.14 * noise(X, Y, 3.0, 20) + 0.05 * noise(X, Y, 0.8, 21)
 bank_l = np.minimum(bank_l, 9 + 0.4 * noise(X, Y, 3.0, 20)) * (0.12 + 0.88 * smooth(30, 12.4, Y))
+bank_l = np.minimum(bank_l, 3.15 + 6 * smooth(1, 14, Y))      # stay below the wall behind the camera
 Z = np.where(X < W - 0.38, np.where(Y < 60, np.maximum(bank_l, flat), flat), Z)
 right = np.interp(Y, [-6, b[1], a[1], a[1] + 0.05, 11.7, 17.2], [b[0], b[0] + .25, a[0] + .25, 6.9, 8.6, 8.6])
 bank_r = (1.0 - 0.75 * smooth(9, 17, Y)) + 0.10 * noise(X, Y, 2.0, 22) + 0.05 * noise(X, Y, 0.6, 23)
