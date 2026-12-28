@@ -5,3 +5,6 @@
 *.glb binary
 *.blend binary
 *.kra binary
+*.jpg binary
+*.hdr binary
+*.f32 binary

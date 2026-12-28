@@ -3,3 +3,4 @@
 export/
 captures/
 __pycache__/
+*.blend1

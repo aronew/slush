@@ -11,6 +11,12 @@ const SLANT := 0.24
 @export var tricks: TrickTracker
 @export var input: PlayerInput
 
+## What the top right corner says: the spot, then the mode.
+@export var place := "NORTHLINE"
+@export var mode := "FREE RIDE"
+## Round map, bottom right. Hidden while it has no route.
+@export var map: MiniMap
+
 var show_controls := true
 
 var _bold: Font = preload("res://fonts/BarlowCondensed-BoldItalic.woff2")
@@ -33,9 +39,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_spaced.base_font = _medium
 	_spaced.spacing_glyph = 4
-	tricks.changed.connect(_on_changed)
-	tricks.banked.connect(_on_banked)
-	tricks.lost.connect(_on_lost)
+	if tricks:
+		tricks.changed.connect(_on_changed)
+		tricks.banked.connect(_on_banked)
+		tricks.lost.connect(_on_lost)
 
 
 func note(text: String) -> void:
@@ -43,12 +50,18 @@ func note(text: String) -> void:
 	_note_time = 1.6
 
 
+## Shows a trick plate without a rider, for the menu and still pictures.
+func show_trick(text: String, points: int) -> void:
+	_on_changed(text, points)
+	_pulse = 0.0
+
+
 func _process(dt: float) -> void:
 	_pulse = move_toward(_pulse, 0.0, dt * 4.0)
 	_note_time -= dt
 	if not _live:
 		_show -= dt
-	if board.speed() > 6.0:
+	if board and board.speed() > 6.0:
 		_ridden += dt
 	var want := 1.0 if show_controls and _ridden < 7.0 else 0.0
 	_controls_alpha = move_toward(_controls_alpha, want, dt * 2.0)
@@ -95,7 +108,8 @@ func _draw() -> void:
 	_draw_place()
 	if _show > 0.0:
 		_draw_trick(clampf(_show * 3.0, 0.0, 1.0))
-	_draw_speed()
+	if board:
+		_draw_speed()
 	if _controls_alpha > 0.01:
 		_draw_controls(_controls_alpha)
 	if _note_time > 0.0:
@@ -130,7 +144,7 @@ func _label(font: Font, at: Vector2, text: String, font_size: int, colour: Color
 func _draw_place() -> void:
 	var y := 62.0
 	var x := size.x - 56.0
-	for part: Array in [["TEST SLOPE", BONE], ["/", CORAL], ["NORTHLINE", BONE]]:
+	for part: Array in [[mode, BONE], ["/", CORAL], [place, BONE]]:
 		var w := _spaced.get_string_size(part[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		x -= w
 		_label(_spaced, Vector2(x, y), part[0], 26, part[1])
@@ -172,7 +186,7 @@ func _plate(at: Vector2, box: Vector2, colour: Color) -> void:
 
 func _draw_speed() -> void:
 	var kmh := "%d" % roundi(board.speed() * 3.6)
-	var right := size.x - 60.0
+	var right := size.x - (60.0 if not map or not map.visible else 308.0)
 	var y := size.y - 74.0
 	_label(_spaced, Vector2(right - 58, y), "KM/H", 22, Color(BONE, 0.85))
 	var w := _bold.get_string_size(kmh, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
