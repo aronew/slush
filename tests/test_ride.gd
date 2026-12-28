@@ -24,8 +24,6 @@ func _initialize() -> void:
 	main.tricks.set_physics_process(false)
 	main.rig.set_process(false)
 	board = main.board
-	# Test the shipped feel, whatever has been saved from the sliders.
-	board.tuning = RideTuning.new()
 	slope = main.slope
 	board.landed.connect(func(r: BoardBody.Landing) -> void: landings.append(r))
 	board.bailed.connect(func(r: String) -> void: bails.append(r))
@@ -34,6 +32,8 @@ func _initialize() -> void:
 	for method in get_method_list():
 		var label: String = method.name
 		if label.begins_with("test_"):
+			# The shipped feel, whatever has been saved from the sliders.
+			board.tuning = RideTuning.new()
 			_fresh()
 			var before := failures
 			call(label)
@@ -159,6 +159,25 @@ func test_edge_change_has_weight() -> void:
 	var t := _ride(2.0, func(_t: float) -> void: board.intent.steer.x = -1.0,
 			func() -> bool: return board.edge < -0.8)
 	_between(t, 0.15, 0.60, "seconds to roll edge to edge")
+
+
+func _heading() -> float:
+	return rad_to_deg(Vector3.FORWARD.signed_angle_to(Vector3(board.velocity.x, 0.0, board.velocity.z), Vector3.UP))
+
+
+func test_steering_answers_quickly() -> void:
+	for speed: float in [6.0, 12.0, 18.0]:
+		_drop(60.0, speed)
+		var t := _ride(1.0, func(_t: float) -> void: board.intent.steer.x = 1.0,
+				func() -> bool: return absf(_heading()) > 2.0)
+		_between(t, 0.03, 0.16, "time to start turning at %d m/s" % speed)
+	_drop(60.0, 16.0)
+	_ride(0.8, func(_t: float) -> void: board.intent.steer.x = 1.0)
+	var last := [_heading()]
+	var back := _ride(1.0, func(_t: float) -> void:
+		board.intent.steer.x = -1.0
+		last[0] = _heading(), func() -> bool: return _heading() > last[0])
+	_between(back, 0.05, 0.18, "time to turn the other way mid-carve")
 
 
 func test_brakes() -> void:
@@ -322,6 +341,13 @@ func test_landing_sideways_bails() -> void:
 	_check(bails == ["CAUGHT AN EDGE"], "expected a caught edge, got %s" % [bails])
 
 
+func test_landing_help_does_not_rescue_a_bad_spin() -> void:
+	_hit_jump(19.0, true, _spin_to(355.0))
+	_check(bails.is_empty() and landings[0].quality == BoardBody.Quality.CLEAN, "a good 360 was not clean")
+	_hit_jump(19.0, true, _spin_to(270.0))
+	_check(not bails.is_empty(), "a 270 was landed for you")
+
+
 func test_flips() -> void:
 	for way: Array in [[1.0, "WILDCAT"], [-1.0, "TAMEDOG"]]:
 		_hit_jump(19.0, true, func(t: float) -> void:
@@ -365,7 +391,26 @@ func test_rail_catches_a_lined_up_rider() -> void:
 
 
 func test_rail_ignores_a_bad_line() -> void:
-	_check(not _hit_rail(2.6), "the rail grabbed a rider 2.6 m away")
+	for x: float in [2.6, -1.4]:
+		_check(not _hit_rail(x), "the rail grabbed a rider %.1f m away" % x)
+	_check(absf(board.velocity.x) < 0.3, "the rail dragged a rider who was passing by")
+
+
+func test_rail_helps_a_crooked_approach() -> void:
+	# Drifting sideways at 1.5 m/s, which without help would miss.
+	for help: bool in [true, false]:
+		_drop(TestSlope.RAIL_START - 14.0, 14.0, -1.0)
+		if not help:
+			board.tuning.rail_pull = 0.0
+		_ride(2.0, func(_t: float) -> void:
+			board.velocity.x = 1.5 if _on_ground() else board.velocity.x
+			board.intent.pop_button = _distance() < TestSlope.RAIL_START - 3.0,
+				func() -> bool: return board.mode == BoardBody.Mode.AIR)
+		board.intent = RideIntent.new()
+		_ride(1.5, Callable(), func() -> bool:
+			return board.mode == BoardBody.Mode.GRIND or _done_flying())
+		_check((board.mode == BoardBody.Mode.GRIND) == help, "crooked approach with help %s ended in %s" \
+				% ["on" if help else "off", BoardBody.Mode.keys()[board.mode]])
 
 
 func test_boardslides() -> void:
@@ -448,6 +493,55 @@ func test_physics_is_cheap() -> void:
 	_check(each < 1500.0, "a tick takes %.0f microseconds" % each)
 
 
+# --- Feels ------------------------------------------------------------------
+
+func test_every_feel_can_ride_the_whole_slope() -> void:
+	for title: String in RideTuning.PRESETS:
+		var feel := RideTuning.preset(title)
+		for property: String in RideTuning.PRESETS[title]:
+			_check(property in feel, "%s sets %s, which does not exist" % [title, property])
+		board.tuning = feel
+		_check(feel.grip_edge > feel.carve_force, "%s washes out of hard turns" % title)
+		for speed: float in [15.0, 18.0, 21.0]:
+			_hit_jump(speed, true)
+			_check(bails.is_empty(), "%s bailed at %d m/s: %s" % [title, speed, bails])
+		_hit_jump(19.0, true, _spin_to(360.0))
+		_check(banked == ["FS 360"], "%s: expected FS 360, got %s %s" % [title, banked, bails])
+		_check(_hit_rail(0.3), "%s missed the rail" % title)
+		_fresh()
+		board.place(slope.start_transform())
+		var demo := DemoRider.new(board, slope)
+		_ride(70.0, func(_t: float) -> void: demo.ride(DT),
+				func() -> bool: return _distance() > 460.0 and board.speed() < 0.5)
+		_check(bails.is_empty() and _distance() > 460.0, "%s run ended at %.0f m: %s" % [title, _distance(), bails])
+
+
+func test_feels_switch_and_keep_your_sliders() -> void:
+	var panel := main.panel
+	var press := func(code: Key) -> void:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.pressed = true
+		root.push_input(e)
+	_check(panel.current_preset() == "BALANCED", "started on %s" % panel.current_preset())
+	press.call(KEY_P)
+	_check(panel.current_preset() == "PLAYFUL", "P went to %s" % panel.current_preset())
+	board.tuning.gravity = 9.0
+	_check(panel.current_preset() == "YOURS", "a moved slider still says %s" % panel.current_preset())
+	var seen: Array[String] = []
+	for i in 4:
+		press.call(KEY_P)
+		seen.append(panel.current_preset())
+	_check(seen == ["BALANCED", "PLAYFUL", "HEAVY", "YOURS"], "cycled through %s" % [seen])
+	for way: Array in [[JOY_BUTTON_DPAD_RIGHT, "BALANCED"], [JOY_BUTTON_DPAD_LEFT, "YOURS"]]:
+		var d_pad := InputEventJoypadButton.new()
+		d_pad.button_index = way[0]
+		d_pad.pressed = true
+		root.push_input(d_pad)
+		_check(panel.current_preset() == way[1], "D-pad went to %s, not %s" % [panel.current_preset(), way[1]])
+	_check(is_equal_approx(board.tuning.gravity, 9.0), "your gravity came back as %.1f" % board.tuning.gravity)
+
+
 # --- Everything else --------------------------------------------------------
 
 func test_hitting_a_tree_bails_and_recovers() -> void:
@@ -473,6 +567,16 @@ func test_marker_brings_back_speed_and_place() -> void:
 	main.return_to_marker()
 	_check(board.global_position.distance_to(place) < 0.05, "came back to the wrong place")
 	_check(absf(board.speed() - speed) < 0.1, "came back at the wrong speed")
+
+
+func test_arms_are_settled_after_a_respawn() -> void:
+	# Leave with the arms swinging, then check the first frame back.
+	_hit_jump(19.0, true, _spin_to(360.0))
+	_drop(60.0, 15.0)
+	var parts: Dictionary = main.rig._parts
+	var head_height: float = (parts["head"] as Node3D).global_position.y
+	for hand: String in ["front_arm_end", "rear_arm_end"]:
+		_check((parts[hand] as Node3D).global_position.y < head_height, "%s is above the head" % hand)
 
 
 func test_button_mashing_never_breaks_it() -> void:

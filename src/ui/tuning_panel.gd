@@ -12,6 +12,8 @@ const PLAYER_PATH := "user://ride_tuning.tres"
 var _rows := {}
 var _defaults := RideTuning.new()
 var _readout := Label.new()
+## Slider values that match no preset, kept so that comparing never loses them.
+var _yours: RideTuning
 
 
 ## The saved tuning, or the defaults if nothing has been saved.
@@ -47,6 +49,7 @@ func _ready() -> void:
 	column.add_child(buttons)
 	_button(buttons, "Save", _save)
 	_button(buttons, "Reset all", _reset_all)
+	_button(buttons, "Next feel", step_preset.bind(1))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -67,6 +70,26 @@ func _ready() -> void:
 			_add_row(list, p.name, str(p.hint_string).split(","))
 
 
+## Swap to the next or previous feel without leaving the run.
+func step_preset(step: int) -> void:
+	var now := current_preset()
+	if now == "YOURS":
+		_yours = board.tuning.duplicate() as RideTuning
+	var titles: Array = RideTuning.PRESETS.keys()
+	if _yours:
+		titles.append("YOURS")
+	var title: String = titles[posmod(titles.find(now) + step, titles.size())]
+	_apply(_yours if title == "YOURS" else RideTuning.preset(title))
+	noted.emit("FEEL:  " + title)
+
+
+func current_preset() -> String:
+	for title: String in RideTuning.PRESETS:
+		if board.tuning.matches(RideTuning.preset(title)):
+			return title
+	return "YOURS"
+
+
 func toggle() -> void:
 	visible = not visible
 	if not visible:
@@ -77,8 +100,8 @@ func _process(_dt: float) -> void:
 	if not visible:
 		return
 	var state: String = BoardBody.Mode.keys()[board.mode]
-	_readout.text = "%s   %.1f m/s   edge %.2f   side force %.1f\nair %.2f s   landing in %.2f s   spin %d   flip %d" % [
-			state, board.speed(), board.edge, board.side_force, board.air_time,
+	_readout.text = "%s   %s   %.1f m/s   edge %.2f   side force %.1f\nair %.2f s   landing in %.2f s   spin %d   flip %d" % [
+			current_preset(), state, board.speed(), board.edge, board.side_force, board.air_time,
 			maxf(board.time_to_land, 0.0), roundi(board.spin_total), roundi(board.flip_total)]
 
 
@@ -136,5 +159,12 @@ func _save() -> void:
 
 
 func _reset_all() -> void:
+	_apply(_defaults)
+
+
+func _apply(from: RideTuning) -> void:
 	for property: String in _rows:
-		(_rows[property][0] as HSlider).value = _defaults.get(property)
+		var value: float = from.get(property)
+		board.tuning.set(property, value)
+		(_rows[property][0] as HSlider).set_value_no_signal(value)
+		_show_number(property)

@@ -253,7 +253,7 @@ func _ground_tick(dt: float) -> void:
 			_skid_dir = travel_sign * (-1.0 if goofy else 1.0)
 	skid = move_toward(skid, brake, dt * (5.0 if brake > skid else 7.0))
 
-	var turn := _carve_yaw_rate(v)
+	var turn := _carve_yaw_rate(v, lerpf(edge, lean_input, tuning.quick_steer))
 	var slip := 0.0
 	if v > 0.8:
 		slip = going.signed_angle_to(velocity, n)
@@ -320,8 +320,8 @@ func _ground_tick(dt: float) -> void:
 	_follow_ground(dt)
 
 
-func _carve_yaw_rate(v: float) -> float:
-	var lean := signf(edge) * pow(absf(edge), 1.25)
+func _carve_yaw_rate(v: float, amount: float) -> float:
+	var lean := signf(amount) * pow(absf(amount), 1.15)
 	var curvature := absf(lean) / tuning.carve_radius
 	curvature = minf(curvature, absf(lean) * tuning.carve_force / maxf(v * v, 0.01))
 	var rate := v * curvature
@@ -511,12 +511,15 @@ func _square_up(dt: float) -> void:
 		error = (travel()).signed_angle_to(level, facing.y)
 	elif absf(error) > PI * 0.5:
 		error = wrapf(error - PI, -PI, PI)
-	var reach := deg_to_rad(110.0 if _from_rail else 72.0)
-	if absf(error) > reach:
+	if _from_rail:
+		if absf(error) < deg_to_rad(110.0):
+			var out := clampf(rad_to_deg(error) / maxf(time_to_land * 0.8, 0.07), -tuning.spin_speed, tuning.spin_speed)
+			spin_rate = lerpf(spin_rate, out, 1.0 - exp(-10.0 * dt))
 		return
-	var want := rad_to_deg(error) / maxf(time_to_land * 0.8, 0.07)
-	want = clampf(want, -tuning.spin_speed, tuning.spin_speed)
-	spin_rate = lerpf(spin_rate, want, 1.0 - exp(-16.0 * tuning.landing_help * dt))
+	# Only so much help, so a badly timed spin still costs you.
+	var most := tuning.landing_help / window
+	var want := clampf(rad_to_deg(error) / maxf(time_to_land * 0.8, 0.07), -most, most)
+	spin_rate = lerpf(spin_rate, want, 1.0 - exp(-10.0 * dt))
 
 
 ## The same help for a rail, settling toward a 50-50 or a boardslide.
@@ -525,7 +528,7 @@ func _square_up_to_rail(dt: float) -> void:
 	var angle := nose().signed_angle_to(_rail_ahead.tangent.slide(up), up)
 	var error := rad_to_deg(wrapf(angle, -PI * 0.25, PI * 0.25))
 	var want := clampf(error / maxf(_rail_ahead_time, 0.08), -tuning.spin_speed, tuning.spin_speed)
-	spin_rate = lerpf(spin_rate, want, 1.0 - exp(-14.0 * tuning.landing_help * dt))
+	spin_rate = lerpf(spin_rate, want, 1.0 - exp(-9.0 * dt))
 
 
 func _predict_landing() -> void:
@@ -632,19 +635,27 @@ func _seek_rail(dt: float) -> bool:
 			_catch_rail(c, direction)
 			return true
 
-		# Where will we be when we have fallen to rail height?
-		if offset.y > 0.05 and tuning.rail_pull > 0.0 and absf(intent.steer.x) < 0.95:
-			var g := tuning.gravity
-			var fall := (rel_y + sqrt(maxf(0.0, rel_y * rel_y + 2.0 * g * offset.y))) / g
-			var ahead := r.closest(global_position + velocity * fall)
-			if fall > 0.05 and fall < 1.0 and ahead.inside:
-				var drift := velocity.dot(across)
-				var final_miss := miss + drift * fall
-				if absf(final_miss) < tuning.rail_pull_range:
-					_rail_ahead = ahead
-					_rail_ahead_time = fall
-					var need := -2.0 * final_miss / (fall * fall)
-					velocity += across * clampf(need, -tuning.rail_pull, tuning.rail_pull) * dt
+		# Where will we be when we come down to rail height? This starts at the pop,
+		# so a small early nudge does the work and nothing snaps sideways late.
+		var g := tuning.gravity
+		var reach := rel_y * rel_y + 2.0 * g * offset.y
+		if tuning.rail_pull <= 0.0 or absf(intent.steer.x) > 0.95 or reach <= 0.0:
+			continue
+		var fall := (rel_y + sqrt(reach)) / g
+		if fall < 0.05 or fall > 1.0:
+			continue
+		var ahead := r.closest(global_position + velocity * fall)
+		if not ahead.inside:
+			continue
+		var final_miss := miss + velocity.dot(across) * fall
+		# Lined up now, or about to be, is close enough. Never both far off.
+		if minf(absf(miss), absf(final_miss)) > tuning.rail_pull_range \
+				or absf(final_miss) > tuning.rail_pull_range * 2.0:
+			continue
+		_rail_ahead = ahead
+		_rail_ahead_time = fall
+		var need := -2.0 * final_miss / (fall * fall)
+		velocity += across * clampf(need, -tuning.rail_pull, tuning.rail_pull) * dt
 	return false
 
 

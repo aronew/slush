@@ -25,13 +25,15 @@ var _lean := Spring.new(Vector3.UP, 130.0, 0.85)
 var _hips := Spring.new(Vector3(0, 0.8, 0), 210.0, 0.62)
 var _spine := Spring.new(Vector3.UP, 110.0, 0.7)
 var _chest := Spring.new(Vector3.RIGHT, 90.0, 0.75)
-var _hand_front := Spring.new(Vector3(0.1, 0.9, -0.5), 85.0, 0.55)
-var _hand_rear := Spring.new(Vector3(0.1, 0.9, 0.5), 75.0, 0.52)
+var _hand_front := Spring.new(Vector3.ZERO, 85.0, 0.55)
+var _hand_rear := Spring.new(Vector3.ZERO, 75.0, 0.52)
 ## x: roll onto the edge, y: nose-up pitch, z: spare.
 var _tilt := Spring.new(Vector3.ZERO, 260.0, 0.75)
 var _look := Vector3.FORWARD
 var _since_pop := 10.0
 var _pop_side := 1.0
+## Just put somewhere new, so the arms start in their pose and do not swing to it.
+var _placed := true
 var _tumble := 0.0
 var _tumble_axis := Vector3.RIGHT
 
@@ -230,6 +232,10 @@ func pose(dt: float) -> void:
 		else:
 			rear_target = point
 			front_target = Vector3(-side * 0.10, 0.28, -0.42)
+	if _placed:
+		_hand_front.snap(front_target)
+		_hand_rear.snap(rear_target)
+		_placed = false
 	var front_hand := front_shoulder + frame * _hand_front.toward(front_target, dt)
 	var rear_hand := rear_shoulder + frame * _hand_rear.toward(rear_target, dt)
 	var elbow_out := -chest_dir * 0.5 - spine * 0.7
@@ -325,6 +331,7 @@ func _on_teleported() -> void:
 	_lean.snap(Vector3.UP)
 	_hips.velocity = Vector3.ZERO
 	_since_pop = 10.0
+	_placed = true
 
 
 # --- Posing helpers ---------------------------------------------------------

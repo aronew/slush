@@ -25,6 +25,7 @@ any real art goes in. One slope to carve, one jump, one rail.
 | Pick the grab | Right stick while grabbing | Arrow keys while grabbing |
 | Turn on a rail | Left stick | A D |
 | Set the marker, go back to it | D-pad up, D-pad down | T, R |
+| Next feel, previous feel | D-pad right, D-pad left | P |
 | Back to the top | Back / View | Backspace |
 
 Tab opens the tuning sliders, H shows the controls, G swaps regular and goofy.
@@ -36,12 +37,23 @@ Flips only work off real jumps, so crouching for a landing never throws you over
 
 ## Tune the feel
 
+Start by comparing the three built-in feels. Set the marker on the way to the
+jump, ride it, press D-pad right to change feel, then D-pad down to ride the same
+line again.
+
+- **Balanced**: the default. Quick to answer, with some weight.
+- **Playful**: snaps edge to edge, bigger pop, faster spins, more help.
+- **Heavy**: slow to roll over, long turns, less air, little help.
+
+Once you move a slider, your own values join the list as **Yours**.
+
 Every number that shapes the ride is in `src/ride/ride_tuning.gd`, with a note on
 what it does. Press Tab in game to drag them live. Changed values turn coral.
 Save writes `tuning/ride_tuning.tres`, which you can commit.
 
 Good ones to start with:
 
+- **Quick Steer**: how much of a turn starts at once, before the body leans over.
 - **Edge Response**: how heavy it feels to roll from one edge to the other.
 - **Carve Force**: how hard you can turn at speed.
 - **Pop Max** and **Gravity**: how big and how floaty jumps are.

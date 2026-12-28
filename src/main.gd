@@ -29,6 +29,7 @@ func _ready() -> void:
 	input.marker_set_pressed.connect(set_marker)
 	input.marker_return_pressed.connect(return_to_marker)
 	input.restart_pressed.connect(restart)
+	input.preset_pressed.connect(panel.step_preset)
 	panel.noted.connect(hud.note)
 	restart()
 	if "--demo" in OS.get_cmdline_user_args():

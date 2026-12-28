@@ -184,16 +184,16 @@ func _draw_controls(alpha: float) -> void:
 		["LEFT STICK", "CARVE    /    FORWARD TUCK    /    BACK BRAKE"],
 		["RIGHT STICK", "PULL BACK, FLICK FORWARD TO POP"],
 		["IN THE AIR", "LEFT STICK SPIN    /    RIGHT STICK FLIP    /    LT RT GRAB"],
-		["D-PAD", "UP SET MARKER    /    DOWN GO BACK TO IT"],
+		["D-PAD", "UP SET MARKER    /    DOWN GO BACK TO IT    /    RIGHT NEXT FEEL"],
 	]
 	var keys := [
 		["A D", "CARVE    /    W TUCK    /    S BRAKE"],
 		["SPACE", "HOLD TO CROUCH, LET GO TO POP"],
 		["IN THE AIR", "A D SPIN    /    UP DOWN FLIP    /    Q E GRAB"],
-		["T", "SET MARKER    /    R GO BACK TO IT"],
+		["T", "SET MARKER    /    R GO BACK TO IT    /    P NEXT FEEL"],
 	]
 	var rows: Array = pad if input.using_pad else keys
-	rows.append(["TAB", "TUNE THE FEEL    /    H HIDE THIS"])
+	rows.append(["TAB", "FEEL SLIDERS    /    H HIDE THIS"])
 	var y := 172.0
 	var tall := rows.size() * 34.0 + 26.0
 	draw_colored_polygon(PackedVector2Array([Vector2(66, y - 36), Vector2(786, y - 36),
