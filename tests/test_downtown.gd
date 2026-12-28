@@ -316,6 +316,11 @@ func test_a_marker_makes_it_practice() -> void:
 	main.restart()
 	for i in 5:
 		main._physics_process(DT)
+	main.return_to_marker()
+	_check(main.clock.state == RunClock.State.READY, "with no marker set, going back is a fresh run")
+	board.place(Transform3D(Basis.IDENTITY, Vector3(0, spot.surface(0, 40), -40)), Vector3(0, 0, -9))
+	for i in 5:
+		main._physics_process(DT)
 	main.set_marker()
 	main.return_to_marker()
 	_check(main.clock.state == RunClock.State.OFF, "no time for a run from a marker")

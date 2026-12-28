@@ -120,5 +120,8 @@ func set_marker() -> void:
 
 func return_to_marker() -> void:
 	if clock:
+		if _marker == spot.start_transform():
+			restart()
+			return
 		clock.call_off()
 	board.place(_marker, _marker_velocity)
